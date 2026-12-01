@@ -88,7 +88,10 @@ de `127.0.0.1` și `localhost`. Metoda, comanda și rezultatele: `docs/LOAD-TEST
 
 ### Neconstruit încă
 - Din dashboard: crearea flag-urilor, regulile de targetare, descrierile, etichetele și arhivarea.
-  Singurul flag, `reserve-button-color`, e creat de seed.
+  Flag-urile sunt create de seed: `reserve-button-color` (experimentul) și trei flag-uri boolean
+  demo, la fel în dev și prod: `new-checkout` (pornit, rollout 30%), `dark-mode` (oprit, rollout 100%)
+  și `parking-recommendations` (pornit, rollout 100%). Pe o bază deja seed-uită, seed-ul adaugă doar
+  flag-urile lipsă și crește versiunea configurației; un flag existent nu se schimbă.
 - Ecranele „Detaliul unui flag” și „Proiect și medii” (Q-040).
 - Editarea alocării pe variante (Q-039) și a ratei de bază / MDE ale unui experiment (Q-042).
 

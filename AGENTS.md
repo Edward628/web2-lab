@@ -92,7 +92,7 @@ python3 docs/agents/tools/ledger-lint.py          # --fix rebuilds the indexes
 (cd server && npm install)                        # server dependencies (express, pg)
 docker compose up -d --build --wait               # PostgreSQL + server on :3000 (builds the image)
 docker compose up -d --wait db                    # only PostgreSQL, for the server tests
-docker compose exec server npm run seed           # ParkingLot project + keys (idempotent; prints the SDK keys)
+docker compose exec server npm run seed           # ParkingLot project, demo flags + keys (idempotent; prints the SDK keys; rebuild with --build after seed changes)
 (cd server && npm run -s hash-password)           # prints ADMIN_PASSWORD_HASH for .env (D-019); the password is not echoed
 (cd server && set -a && . ../.env && set +a && npm test)   # server tests; need db up, wipe web2_test
 (cd sdk && npm test)                              # SDK unit tests (node --test)
