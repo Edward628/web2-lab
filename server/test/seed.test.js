@@ -5,7 +5,8 @@ import { seedParkingLot } from '../src/seed.js';
 import { testPool, reset, listen } from './helpers.js';
 
 // The ParkingLot seed: the project, dev / prod, one SDK key each (128 random bits,
-// Q-029), and the reserve-button-color experiment (blue / green 50/50, reserve_click).
+// Q-029), the reserve-button-color experiment (blue / green 50/50, reserve_click) and
+// three boolean demo flags, added to an existing ParkingLot too (D-010: version + 1).
 const pool = testPool();
 let app;
 before(async () => {
@@ -29,6 +30,46 @@ const reserveButtonColor = {
   ],
   experiment: true,
 };
+
+const boolean = (enabled, rollout) => ({
+  type: 'boolean',
+  enabled,
+  default: false,
+  rules: [],
+  variants: [{ value: true, from: 0, to: rollout }],
+});
+const demoFlags = {
+  'new-checkout': boolean(true, 30),
+  'dark-mode': boolean(false, 100),
+  'parking-recommendations': boolean(true, 100),
+};
+const DEMO_KEYS = Object.keys(demoFlags);
+
+// ParkingLot as the seed left it before the demo flags: seed, then remove them.
+async function oldSeed() {
+  const keys = await seedParkingLot(pool);
+  await pool.query(
+    'DELETE FROM flag_environments WHERE flag_id IN (SELECT id FROM flags WHERE key = ANY($1))',
+    [DEMO_KEYS],
+  );
+  await pool.query('DELETE FROM flags WHERE key = ANY($1)', [DEMO_KEYS]);
+  await pool.query('UPDATE environments SET config_version = 1');
+  return keys;
+}
+const versions = async () =>
+  (await pool.query('SELECT name, config_version FROM environments ORDER BY name')).rows;
+const configOf = async (key) => (await fetch(`${app.baseUrl}/sdk/config?key=${key}`)).json();
+const reserveRows = async () =>
+  (
+    await pool.query(
+      `SELECT fe.*, x.metric, x.created_at AS experiment_created_at
+         FROM flag_environments fe
+         JOIN flags f ON f.id = fe.flag_id
+         JOIN experiments x ON x.flag_id = fe.flag_id AND x.environment_id = fe.environment_id
+        WHERE f.key = 'reserve-button-color'
+        ORDER BY fe.environment_id`,
+    )
+  ).rows;
 
 test('creates ParkingLot with dev and prod at version 1, one 32-hex key each, and the experiment', async () => {
   const keys = await seedParkingLot(pool);
@@ -59,7 +100,7 @@ test('creates ParkingLot with dev and prod at version 1, one 32-hex key each, an
     const res = await fetch(`${app.baseUrl}/sdk/config?key=${key}`);
     assert.equal(res.status, 200, name);
     const body = await res.json();
-    assert.deepEqual(body, { version: 1, flags: { 'reserve-button-color': reserveButtonColor } }, name);
+    assert.deepEqual(body, { version: 1, flags: { 'reserve-button-color': reserveButtonColor, ...demoFlags } }, name);
     assert.equal(isValidConfig(body), true);
   }
 });
@@ -83,6 +124,57 @@ test('two seeds at the same time create one project and return the same keys (re
   assert.deepEqual(a, b);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM projects')).rows[0].n, 1);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM sdk_keys')).rows[0].n, 2);
+});
+
+test('an existing ParkingLot without the demo flags gets them once, version + 1, reserve-button-color untouched', async () => {
+  const keys = await oldSeed();
+  const reserveBefore = await reserveRows();
+  assert.deepEqual(await seedParkingLot(pool), keys);
+  assert.deepEqual(await versions(), [
+    { name: 'dev', config_version: 2 },
+    { name: 'prod', config_version: 2 },
+  ]);
+  assert.deepEqual(await reserveRows(), reserveBefore);
+  for (const [name, key] of Object.entries(keys)) {
+    const body = await configOf(key);
+    assert.deepEqual(body, { version: 2, flags: { 'reserve-button-color': reserveButtonColor, ...demoFlags } }, name);
+    assert.equal(isValidConfig(body), true);
+  }
+});
+
+test('a demo flag changed after the seed is kept by the next run, and the version stays', async () => {
+  const keys = await seedParkingLot(pool);
+  await pool.query(
+    `UPDATE flag_environments SET enabled = true
+      WHERE flag_id = (SELECT id FROM flags WHERE key = 'dark-mode')`,
+  );
+  await seedParkingLot(pool);
+  assert.deepEqual(await versions(), [
+    { name: 'dev', config_version: 1 },
+    { name: 'prod', config_version: 1 },
+  ]);
+  for (const key of Object.values(keys)) {
+    assert.equal((await configOf(key)).flags['dark-mode'].enabled, true);
+  }
+});
+
+test('two seeds at the same time on an existing ParkingLot add each demo flag once and bump the version once', async () => {
+  await oldSeed();
+  await Promise.all([seedParkingLot(pool), seedParkingLot(pool)]);
+  const flags = (await pool.query('SELECT key FROM flags ORDER BY key')).rows.map((r) => r.key);
+  assert.deepEqual(flags, ['dark-mode', 'new-checkout', 'parking-recommendations', 'reserve-button-color']);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM flag_environments')).rows[0].n, 8);
+  assert.deepEqual(await versions(), [
+    { name: 'dev', config_version: 2 },
+    { name: 'prod', config_version: 2 },
+  ]);
+});
+
+test('the seed writes no audit rows (D-022: seeded flags have no audit date)', async () => {
+  await seedParkingLot(pool);
+  await oldSeed();
+  await seedParkingLot(pool);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM audit_log')).rows[0].n, 0);
 });
 
 test('project names are unique (review S5)', async () => {
