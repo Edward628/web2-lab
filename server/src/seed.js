@@ -1,7 +1,9 @@
 // The ParkingLot seed: the project, its dev / prod environments, one SDK key each
-// (128 random bits, Q-029) and the reserve-button-color experiment (blue / green
-// 50/50, metric reserve_click). Idempotent: when ParkingLot exists, nothing changes
-// and the existing keys are returned.
+// (128 random bits, Q-029), the reserve-button-color experiment (blue / green
+// 50/50, metric reserve_click) and three boolean demo flags. Idempotent: when
+// ParkingLot exists, only missing demo flags are added (then each environment's
+// config_version + 1, D-010); nothing existing changes, and the existing keys are
+// returned. No audit rows (D-022: seeded flags have no audit date).
 import { randomBytes } from 'node:crypto';
 
 const PROJECT = 'ParkingLot';
@@ -16,6 +18,40 @@ const SETTINGS = {
     { value: 'green', from: 50, to: 100 },
   ],
 };
+// Boolean demo flags, the same in dev and prod: rollout N% = [{true, 0, N}] (C-001).
+const DEMO_FLAGS = [
+  { key: 'new-checkout', enabled: true, rollout: 30 },
+  { key: 'dark-mode', enabled: false, rollout: 100 },
+  { key: 'parking-recommendations', enabled: true, rollout: 100 },
+];
+
+// Adds the demo flags missing from the project, in the caller's transaction. A flag
+// that exists is left as it is (the admin may have changed it); a seed running at the
+// same time waits on the unique (project_id, key) and adds nothing. With `bump`, each
+// environment's config_version + 1 when at least one flag was added (D-010).
+async function addDemoFlags(client, projectId, { bump }) {
+  const envs = (await client.query('SELECT id FROM environments WHERE project_id = $1 ORDER BY id', [projectId])).rows;
+  let added = 0;
+  for (const demo of DEMO_FLAGS) {
+    const flag = await client.query(
+      `INSERT INTO flags (project_id, key, type) VALUES ($1, $2, 'boolean')
+       ON CONFLICT (project_id, key) DO NOTHING RETURNING id`,
+      [projectId, demo.key],
+    );
+    if (flag.rowCount === 0) continue;
+    added++;
+    for (const env of envs) {
+      await client.query(
+        `INSERT INTO flag_environments (flag_id, environment_id, enabled, "default", rules, variants)
+         VALUES ($1, $2, $3, 'false', '[]', $4)`,
+        [flag.rows[0].id, env.id, demo.enabled, JSON.stringify([{ value: true, from: 0, to: demo.rollout }])],
+      );
+    }
+  }
+  if (bump && added > 0) {
+    await client.query('UPDATE environments SET config_version = config_version + 1 WHERE project_id = $1', [projectId]);
+  }
+}
 
 // → { dev, prod }: the SDK key of each environment.
 export async function seedParkingLot(pool) {
@@ -33,6 +69,8 @@ export async function seedParkingLot(pool) {
       [PROJECT],
     );
     if (existing.rowCount > 0) {
+      const project = await client.query('SELECT id FROM projects WHERE name = $1', [PROJECT]);
+      await addDemoFlags(client, project.rows[0].id, { bump: true });
       await client.query('COMMIT');
       const keys = {};
       for (const r of existing.rows) keys[r.name] ??= r.key;
@@ -85,6 +123,7 @@ export async function seedParkingLot(pool) {
         METRIC,
       ]);
     }
+    await addDemoFlags(client, projectId, { bump: false });
     await client.query('COMMIT');
     return { dev: keys.dev, prod: keys.prod };
   } catch (err) {

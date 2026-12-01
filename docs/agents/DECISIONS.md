@@ -52,7 +52,7 @@
 - **Why:** studentul știe JavaScript; SDK-ul trebuie să fie în JavaScript (fișa); serverele
   rulează în Docker (Lab Setup); bugetul de 15–20 h nu lasă loc pentru framework-uri noi.
 - **Evidence:** interviu și aprobare de la user, 2026-11-18; răspunde la Q-001.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-003 · Configurația SDK: JSON versionat, SSE cu fallback la polling, cache local
 - **Status:** approved
@@ -81,7 +81,7 @@
 - **Why:** un singur control și un singur bucket sunt cel mai puțin de construit și de testat;
   hash-ul trebuie să ruleze sincron și identic în browser și în Node.
 - **Evidence:** user, 2026-11-18; Q-011, Q-013, Q-014, Q-021. Formula și bucket-ul întreg: plan „bucketing determinist”, aprobat 2026-11-18.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-005 · Evenimente: un batch cu expuneri, conversii și numărul de evaluări
 - **Status:** approved
@@ -118,7 +118,7 @@
 - **Why:** granițe clare între server, UI, SDK și P1; publicarea pe npm nu e necesară.
 - **Evidence:** user, 2026-11-18; Q-004, Q-022, Q-023. Numele, versiunea și `private`: user, plan
   „Make the SDK packable with npm pack”, 2026-11-27 (Q-043).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-008 · Autentificarea adminului: parolă din variabilă de mediu, cookie de sesiune
 - **Status:** approved
@@ -139,7 +139,7 @@
 - **Why:** D-003 cere `ETag = version`; o coloană pe mediu e cel mai puțin de construit și
   de testat, fără istoric al configurației (README → „Simplificat față de fișă”).
 - **Evidence:** user, plan „Server: docker-compose, schema și GET /sdk/config”, 2026-11-25.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-013 · P1 așteaptă configurația cel mult 5 s; cererea configurației din SDK expiră la 10 s
 - **Status:** approved
@@ -171,7 +171,7 @@
   și job-urile one-off sunt plătite, deci seed-ul rulează local.
 - **Evidence:** user, plan „Host the server and P1 (Render + Neon)”, 2026-11-26 (auto-deploy oprit,
   regiunea, health check-ul, seed-ul rulat de user); C-004, C-005.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-015 · P1: SDK-ul din sursă; cheia din `p1/config.js` local sau din `P1_SDK_KEY` pe server; track doar la rezervare validă
 - **Status:** approved
@@ -204,7 +204,7 @@
 - **Evidence:** user, 2026-11-26: primul deploy făcut, experimentul pornit la 08:05, evenimentele de
   test șterse în Neon înainte de start; user, 2026-11-26: fără ștergeri sau modificări în
   `exposures`, `conversions`, `ingested_events` până la final, `SELECT` permis.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-017 · CI: GitHub Actions rulează testele SDK, P1, dashboard și server; fără deploy
 - **Status:** approved
@@ -278,7 +278,7 @@
   (D-003, C-002); jurnalul de audit e cerut de D-004 și de README.
 - **Evidence:** user, plan „Admin API, dashboard login and the flags screen”, 2026-11-26 (Q-028
   confirmat explicit, D-020 aprobat).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-021 · Statistica rezultatelor: controlul e valoarea implicită; p cu SE comun, IC Wald, eșantion minim clasic
 - **Status:** approved
@@ -318,4 +318,4 @@
 - **Evidence:** user, plan „Stale and 100%-într-o-direcție badges in the flags list”, 2026-11-27 (30 de
   zile, data din audit, fără rând → fără badge, „toți primesc o valoare”, neevaluat = stale, cele două
   presupuneri și textele noi confirmate; D-022 aprobat). Răspunde la Q-024.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01

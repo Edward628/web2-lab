@@ -55,7 +55,7 @@
 - **Evidence:** user, plan „SDK init, identify, isEnabled și getVariant”, 2026-11-25; user,
   plan „SDK: configurația de la server cu ETag și validare”, 2026-11-25; user, plan „Event
   ingest, SDK exposures, track and batching, ParkingLot seed”, 2026-11-25 (`experiment`).
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-12-01
 
 ### C-002 · Endpoint-ul configurației pentru SDK
 - **Status:** approved
@@ -199,7 +199,7 @@
   „Experiment results”, 2026-11-26 (`GET /admin/experiments` aprobat); user, plan „Audit log screen”,
   2026-11-27 (`GET /admin/audit` aprobat: cursor `before`, 50 fix, filtrul `flag` pe server); user, plan „Stale and
   100%-într-o-direcție badges in the flags list”, 2026-11-27 (`lastEvaluatedAt`, `stale`, `oneDirection` aprobate, D-022).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## Consumed
 None yet.

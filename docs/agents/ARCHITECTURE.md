@@ -37,7 +37,7 @@ server/src/experiments.js experimentResults(db, environmentId): exposed / conver
 server/src/stats.js  normalCdf, minSample, compare (z-test pooled SE, Wald CI), verdict (D-001, D-021); no dependency
 server/src/stream.js streamTarget(pool, key), createStreams(pool).add/full: "version N" on connect and every 15 s, one timer per environment with open streams; at most 200 open in total, then 503 (C-006)
 server/src/events.js validateBatch(body), environmentOf(pool, key), ingestBatch(pool, envId, events): one transaction
-server/src/seed.js   seedParkingLot(pool) → { dev, prod } SDK keys; idempotent
+server/src/seed.js   seedParkingLot(pool) → { dev, prod } SDK keys; idempotent; adds missing demo flags (+1 version)
 server/scripts/seed.js  `npm run seed`: migrate + seedParkingLot on DATABASE_URL, prints the keys
 server/src/db.js     createPool(url), migrate(pool) runs server/db/schema.sql; readSnapshot / transaction(pool, fn)
 server/scripts/hash-password.js  `npm run hash-password`: reads the password, prints ADMIN_PASSWORD_HASH (scrypt:<salt>:<hash>)

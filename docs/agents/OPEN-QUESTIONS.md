@@ -370,7 +370,7 @@
 - **Answer:** partial, 2026-11-25 (user): cheile SDK au 128 de biți aleatori (32 de cifre hex),
   începând cu seed-ul ParkingLot. Încă deschis: ce au voie să conțină regulile.
 - **Recorded as:**
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-12-01
 
 ## Q-030 · Câte evenimente ține SDK-ul în coadă cât e offline, și ce aruncă la coada plină?
 - **Status:** open
