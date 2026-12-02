@@ -17,6 +17,7 @@
 - PATTERN-009 · Un fișier nou servit de server intră în trei locuri: ruta, testul static și `server/Dockerfile` · approved
 - PATTERN-010 · O listă paginată din API-ul de administrare: cursor pe `id`, `LIMIT n + 1`, `nextBefore` · candidate
 - PATTERN-011 · Un script care scrie date multe rulează doar pe loopback și refuză orice alt host · candidate
+- PATTERN-012 · O cerință de latență se măsoară într-un test cap la cap, cu calea de rezervă oprită · candidate
 
 ---
 
@@ -134,3 +135,13 @@
   hostul, niciodată parola din URL. Testul unitar acoperă URL-uri Neon și Render, un IP din LAN,
   un host care doar începe cu `127.0.0.1` și numele serviciului Docker (`db`).
 - **Example:** `server/scripts/load-test-lib.js` (`assertLocal`), `server/test/load-test.test.js`
+
+## PATTERN-012 · O cerință de latență se măsoară într-un test cap la cap, cu calea de rezervă oprită
+- **Status:** candidate
+- **How:** Când o cerință spune „în sub N secunde” și există o cale rapidă și una de rezervă
+  (push SSE vs tick-ul de 15 s), testul cap la cap simulează timerul rezervei
+  (`t.mock.timers.enable({ apis: ['setInterval'] })`), ca doar calea rapidă să poată livra. Timpul
+  se ia cu `performance.now()` chiar înainte de acțiune (cererea PATCH) și în locul unde aplicația
+  vede efectul (listener-ul SDK-ului), se scrie cu `t.diagnostic` și se verifică `< N` ms. Așteptarea
+  e în timp real, cu o limită (bucla de 20 ms), deci un mesaj care nu vine pică testul, nu îl blochează.
+- **Example:** `server/test/sdk-roundtrip.test.js` (admin write → SDK update), `server/test/sdk-stream.test.js` (`within`)
