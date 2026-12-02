@@ -129,18 +129,26 @@
   și `500` vin întâi); toate fără corp, fără `Retry-After`. SDK-ul tratează `503` ca orice conexiune
   eșuată (D-018). Altfel `200`, `Content-Type: text/event-stream`,
   `Cache-Control: no-cache`, `X-Accel-Buffering: no`, `Access-Control-Allow-Origin: *`.
-  Mesajele: `event: version\ndata: <config_version>\n\n` (D-010), trimis la conectare și apoi
-  la 15 s cât timp e deschis un stream al acelui mediu; o citire eșuată sare peste acel tick (scrisă
-  în log), stream-ul rămâne deschis. Alte evenimente nu există; fără câmpul `id:`. Mesajul la
+  Mesajele: `event: version\ndata: <config_version>\n\n` (D-010), trimis la conectare, imediat
+  după ce o scriere din API-ul de administrare (C-007) a crescut versiunea mediului (după `COMMIT`,
+  stream-urilor acelui mediu de pe instanța care a făcut scrierea; serverul rulează pe o singură
+  instanță) și la 15 s cât timp e deschis un stream al acelui mediu (rezerva: acoperă și scrierile
+  din afara API-ului, de exemplu seed-ul); o citire eșuată sare peste acel tick (scrisă
+  în log), stream-ul rămâne deschis. Mesajele pot sosi în altă ordine (un tick citit înaintea unei
+  scrieri poate ajunge după mesajul ei); SDK-ul ignoră o versiune care nu e mai nouă (D-018).
+  Alte evenimente nu există; fără câmpul `id:`. Mesajul la
   15 s ține loc și de confirmare (D-018, `stale` după 60 s).
 - **Provider:** `server/src/app.js`, `server/src/stream.js` (un timer per mediu, oprit odată cu
   ultimul stream, deci nicio interogare când nu e nimeni conectat; un contor al stream-urilor
-  deschise, scăzut la închiderea fiecăruia, `MAX_STREAMS = 200`).
+  deschise, scăzut la închiderea fiecăruia, `MAX_STREAMS = 200`; `notify` trimite versiunea nouă),
+  `server/src/admin.js` (`PATCH /admin/flags` apelează `notify` după `COMMIT`, doar când versiunea a crescut).
 - **Consumers:** `sdk/src/live.js`, pornit din `sdk/src/index.js` (`connect()`, D-018).
 - **Evidence:** user, plan „Live configuration updates (SSE, polling fallback, local cache, stale
   state)”, 2026-11-26 (versiunea citită la 15 s, nu LISTEN/NOTIFY); user, plan „Q-037: a cap on
-  open SSE streams”, 2026-11-27 (200 în total, `503` fără corp, ordinea 400 → 404/500 → 503).
-- **Confirmed:** 2026-11-27
+  open SSE streams”, 2026-11-27 (200 în total, `503` fără corp, ordinea 400 → 404/500 → 503); user,
+  plan „Flag changes reach the apps in under 2 s (push on write, P1 live)”, 2026-12-02 (mesajul imediat
+  după scriere, o singură instanță, tick-ul de 15 s rămâne rezervă).
+- **Confirmed:** 2026-12-02
 
 ### C-007 · API-ul de administrare (sesiune, lista flag-urilor, comutator, rollout, rezultatele experimentelor, jurnalul de audit)
 - **Status:** approved
