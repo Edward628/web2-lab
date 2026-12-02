@@ -1,12 +1,13 @@
 // DS-web2-parking: the parking page that runs the reserve-button-color experiment
-// (D-006, D-015). Config → anonymous user → SDK → one variant read, waiting at most
-// 5 s for the configuration (D-013) → the list.
+// (D-006, D-015). Config → anonymous user → SDK → the variant, waiting at most 5 s for
+// the configuration (D-013) → the list. Then live updates (C-006): on time, the button
+// is repainted after each configuration change; a late page stays on the control.
 // Without p1/config.js the page shows the control and logs why.
 
 import { init } from '../../sdk/src/index.js';
 import { getUserId } from './user-id.js';
 import { SPOTS, loadReservation, reserve, cancel } from './reservation.js';
-import { firstVariant } from './variant.js';
+import { liveVariant } from './variant.js';
 
 const FLAG_KEY = 'reserve-button-color';
 
@@ -78,7 +79,9 @@ function showList() {
 const { sdkKey, baseUrl } = await loadConfig();
 const ff = init({ sdkKey, baseUrl });
 ff.identify(getUserId(storage));
-document.body.dataset.variant = await firstVariant(ff, FLAG_KEY);
+document.body.dataset.variant = await liveVariant(ff, FLAG_KEY, (variant) => {
+  document.body.dataset.variant = variant;
+});
 
 renderSpots();
 $('spots').addEventListener('change', () => {

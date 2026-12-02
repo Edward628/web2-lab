@@ -1,5 +1,7 @@
-// GET /sdk/stream (C-006): "event: version / data: <config_version>" on connect and
-// every 15 s while at least one stream of that environment is open. One timer per
+// GET /sdk/stream (C-006): "event: version / data: <config_version>" on connect, at once
+// when an admin write raised the version (notify, after its commit), and every 15 s while
+// at least one stream of that environment is open (the fallback; it also covers writes
+// made outside this process, such as the seed). One timer per
 // environment, cleared with its last stream, so no query runs (and Neon may suspend)
 // when nobody is connected. A failed read skips that tick; the stream stays open.
 // At most MAX_STREAMS open in total, across environments (Q-037); full() is checked by
@@ -64,5 +66,10 @@ export function createStreams(pool) {
 
   const full = () => open >= MAX_STREAMS;
 
-  return { add, full };
+  // Sends `version` now to the environment's open streams on this instance (none: nothing).
+  function notify(environmentId, version) {
+    for (const res of environments.get(environmentId)?.clients ?? []) send(res, version);
+  }
+
+  return { add, full, notify };
 }

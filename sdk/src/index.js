@@ -1,5 +1,5 @@
 // The SDK client (D-018): init({ sdkKey, baseUrl, config?, storage? }) →
-// { identify, isEnabled, getVariant, refresh, track, flush, connect, close, status }.
+// { identify, isEnabled, getVariant, refresh, track, flush, connect, close, status, onUpdate }.
 // refresh() fetches the configuration (C-002) with If-None-Match (D-003); only a
 // configuration that passes C-001 replaces the current one, in one swap.
 // Reads never throw: an unknown flag gives false / null, no user yet gives default.
@@ -8,7 +8,8 @@
 // The last configuration from the server and its ETag are cached in storage
 // (localStorage by default) under ff:config:<sdkKey>, and loaded at init (D-003).
 // connect() keeps the configuration current (live.js); status() is 'stale' once 60 s
-// pass with no confirmation from the server.
+// pass with no confirmation from the server. onUpdate(listener): the listener runs after
+// each refresh() that returns 'updated', once the new configuration is current (D-018).
 
 import { evaluateDetail } from './evaluate.js';
 import { createEventQueue } from './events.js';
@@ -61,6 +62,7 @@ export function init({ sdkKey, baseUrl, config, storage = defaultStorage() }) {
   };
   const events = createEventQueue({ sdkKey, baseUrl });
   const exposed = new Set();
+  const listeners = [];
 
   function value(flagKey, exposes) {
     const flags = current?.flags;
@@ -106,6 +108,13 @@ export function init({ sdkKey, baseUrl, config, storage = defaultStorage() }) {
     etag = res.headers.get('ETag');
     confirm();
     saveCache(storage, cacheKey, etag, next);
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch (err) {
+        console.error('onUpdate: a listener threw', err); // refresh() never rejects
+      }
+    }
     return 'updated';
   }
 
@@ -140,6 +149,9 @@ export function init({ sdkKey, baseUrl, config, storage = defaultStorage() }) {
     },
     flush: events.flush,
     connect: () => live?.connect(),
+    onUpdate(listener) {
+      listeners.push(listener);
+    },
     close: () => live?.close(),
     // → 'ok' | 'stale'
     status: () => (Date.now() - confirmedAt >= STALE_MS ? 'stale' : 'ok'),
