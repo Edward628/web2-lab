@@ -32,19 +32,23 @@
         "enabled": true,
         "default": <valoare>,
         "rules": [ { "attribute": "<nume>", "operator": "equals", "value": <v>, "serve": <valoare> },
-                   { "attribute": "<nume>", "operator": "in", "values": [<v>, ...], "serve": <valoare> } ],
+                   { "attribute": "<nume>", "operator": "in", "values": [<v>, ...], "serve": <valoare> },
+                   { "attribute": "<nume>", "operator": "endsWith", "value": "<sufix>", "serve": <valoare> } ],
         "variants": [ { "value": <valoare>, "from": 0, "to": 50 } ],
         "experiment": true } } }
   ```
   `experiment` e opțional: apare, cu valoarea `true`, doar când flag-ul are un experiment în
   mediul respectiv (tabelul `experiments`); lipsește în rest. Validarea nu îl verifică.
   Un flag oprit servește `default`. Regulile se evaluează în ordine; prima potrivită servește
-  `serve`. Apoi varianta cu `from ≤ bucket < to` (bucket D-004); un bucket neacoperit servește
+  `serve`. `endsWith` se potrivește doar pe un atribut string care se termină cu `value`
+  (`String.prototype.endsWith`, cu majuscule și minuscule distincte); un atribut lipsă sau care
+  nu e string nu se potrivește. Apoi varianta cu `from ≤ bucket < to` (bucket D-004); un bucket neacoperit servește
   `default`. Un flag boolean cu rollout N% = `variants: [{value: true, from: 0, to: N}]`,
   `default: false`, deci o singură cale de evaluare pentru ambele tipuri.
   **Validă când:** `version` e un număr finit; `flags` e un obiect (nu `null`, nu array);
   fiecare flag e un obiect cu `rules` și `variants` array-uri (obligatorii); fiecare regulă
-  și fiecare variantă e un obiect; fiecare `from` și `to` e un număr finit. O configurație
+  și fiecare variantă e un obiect; fiecare `from` și `to` e un număr finit; o regulă `endsWith`
+  are `value` un string nevid (`""` s-ar potrivi cu orice string). O configurație
   invalidă e respinsă întreagă și rămâne ultima validă (`sdk/src/validate.js`).
 - **Provider:** `server/src/config.js` (construiește configurația din PostgreSQL, D-010) și
   `server/src/app.js` (o servește prin C-002, doar dacă trece `isValidConfig`); configurația
@@ -54,8 +58,9 @@
   această formă).
 - **Evidence:** user, plan „SDK init, identify, isEnabled și getVariant”, 2026-11-25; user,
   plan „SDK: configurația de la server cu ETag și validare”, 2026-11-25; user, plan „Event
-  ingest, SDK exposures, track and batching, ParkingLot seed”, 2026-11-25 (`experiment`).
-- **Confirmed:** 2026-12-01
+  ingest, SDK exposures, track and batching, ParkingLot seed”, 2026-11-25 (`experiment`); user,
+  plan „Targeting rule operator endsWith”, 2026-12-02 (`endsWith` și validarea lui).
+- **Confirmed:** 2026-12-02
 
 ### C-002 · Endpoint-ul configurației pentru SDK
 - **Status:** approved
@@ -76,7 +81,7 @@
 - **Evidence:** user, plan „SDK: configurația de la server cu ETag și validare”, 2026-11-25;
   user, plan „Server: docker-compose, schema și GET /sdk/config”, 2026-11-25 (400/404/500,
   CORS, forma ETag-ului).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-02
 
 ### C-003 · Endpoint-ul de evenimente pentru SDK
 - **Status:** approved

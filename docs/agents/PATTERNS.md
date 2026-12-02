@@ -46,7 +46,7 @@
   test nou pică cu „not implemented”, cele vechi trec), apoi stub-urile se șterg înainte de
   commit-ul `test(...)`.
 - **Example:** commit `e74e46c` (`sdk/test/evaluate.test.js`, `sdk/test/client.test.js`)
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-02
 
 ## PATTERN-004 · Testele serverului rulează pe un PostgreSQL real, într-o bază `*_test`
 - **Status:** candidate
@@ -57,7 +57,7 @@
   fixe. Fișierele rulează unul câte unul (`--test-concurrency=1`). Aplicația primește pool-ul
   prin `createApp({ pool })` și ascultă pe un port aleator.
 - **Example:** `server/test/helpers.js`, `server/test/sdk-config.test.js`
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-02
 
 ## PATTERN-005 · Testele SDK-ului cu timp și rețea: `fetch` înlocuit și timere simulate
 - **Status:** candidate

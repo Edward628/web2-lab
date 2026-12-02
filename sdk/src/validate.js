@@ -3,12 +3,16 @@
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+// An endsWith rule needs a non-empty string: "" would match every string (C-001).
+const isValidRule = (rule) =>
+  isObject(rule) && (rule.operator !== 'endsWith' || (typeof rule.value === 'string' && rule.value !== ''));
+
 function isValidFlag(flag) {
   return (
     isObject(flag) &&
     Array.isArray(flag.rules) &&
     Array.isArray(flag.variants) &&
-    flag.rules.every(isObject) &&
+    flag.rules.every(isValidRule) &&
     flag.variants.every((v) => isObject(v) && Number.isFinite(v.from) && Number.isFinite(v.to))
   );
 }

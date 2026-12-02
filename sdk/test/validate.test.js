@@ -83,3 +83,21 @@ test('from and to must be finite numbers', () => {
     assert.equal(isValidConfig(c), false, `${key} missing`);
   }
 });
+
+// endsWith (C-001): value must be a non-empty string; "" would match every string.
+test('an endsWith rule with a non-empty string value is accepted', () => {
+  const c = valid();
+  c.flags['new-checkout'].rules.push({ attribute: 'email', operator: 'endsWith', value: '@upt.ro', serve: true });
+  assert.equal(isValidConfig(c), true);
+});
+
+test('an endsWith rule whose value is not a non-empty string rejects the whole configuration', () => {
+  for (const value of [undefined, '', 42, null, ['@upt.ro'], {}, true]) {
+    const c = valid();
+    c.flags['new-checkout'].rules.push({ attribute: 'email', operator: 'endsWith', value, serve: true });
+    assert.equal(isValidConfig(c), false, `value = ${JSON.stringify(value)}`);
+  }
+  const c = valid();
+  c.flags['new-checkout'].rules.push({ attribute: 'email', operator: 'endsWith', serve: true });
+  assert.equal(isValidConfig(c), false, 'value missing');
+});

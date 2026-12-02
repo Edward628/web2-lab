@@ -8,6 +8,7 @@ function matches(rule, attributes) {
   const actual = attributes[rule.attribute];
   if (rule.operator === 'equals') return actual === rule.value;
   if (rule.operator === 'in') return Array.isArray(rule.values) && rule.values.includes(actual);
+  if (rule.operator === 'endsWith') return typeof actual === 'string' && actual.endsWith(rule.value);
   return false; // unknown operator: no match (D-009)
 }
 

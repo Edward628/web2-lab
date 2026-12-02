@@ -52,7 +52,7 @@
 - **Why:** studentul știe JavaScript; SDK-ul trebuie să fie în JavaScript (fișa); serverele
   rulează în Docker (Lab Setup); bugetul de 15–20 h nu lasă loc pentru framework-uri noi.
 - **Evidence:** interviu și aprobare de la user, 2026-11-18; răspunde la Q-001.
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-02
 
 ## D-003 · Configurația SDK: JSON versionat, SSE cu fallback la polling, cache local
 - **Status:** approved
@@ -73,15 +73,18 @@
   0..99 (MurmurHash3 x86 pe 32 de biți, scris în repo, fără dependență, același cod în SDK și
   pe server; vectorii de referință din `sdk/test` fixează formula). `flag_key` sau `user_id`
   care nu sunt string aruncă `TypeError`. Un flag oprit servește valoarea implicită. Un flag pornit verifică
-  întâi regulile de targetare, în ordine (operatori `equals` și `in`, pe atributele
-  utilizatorului), apoi intervalele: fiecare variantă are un interval din [0, 100); la un flag
+  întâi regulile de targetare, în ordine (operatori `equals`, `in` și `endsWith`, pe atributele
+  utilizatorului; `endsWith` se potrivește doar pe un atribut string care se termină cu
+  `value`, cu majuscule și minuscule distincte; un atribut lipsă sau care nu e string nu se
+  potrivește), apoi intervalele: fiecare variantă are un interval din [0, 100); la un flag
   boolean, rollout N% = intervalul 0–N e pornit, deci creșterea rollout-ului păstrează
   utilizatorii deja incluși. Comutatorul Pornit / Oprit din dashboard este kill switch-ul:
   acționează pe mediul selectat, cere confirmare în prod și scrie în jurnalul de audit.
 - **Why:** un singur control și un singur bucket sunt cel mai puțin de construit și de testat;
   hash-ul trebuie să ruleze sincron și identic în browser și în Node.
 - **Evidence:** user, 2026-11-18; Q-011, Q-013, Q-014, Q-021. Formula și bucket-ul întreg: plan „bucketing determinist”, aprobat 2026-11-18.
-- **Confirmed:** 2026-12-01
+  `endsWith` (fișa: „email se termină cu…”): user, plan „Targeting rule operator endsWith”, 2026-12-02.
+- **Confirmed:** 2026-12-02
 
 ## D-005 · Evenimente: un batch cu expuneri, conversii și numărul de evaluări
 - **Status:** approved
@@ -113,12 +116,13 @@
   lângă fiecare parte (`server/test`, `sdk/test`). Modelul de date suportă mai multe
   proiecte; dashboard-ul are un proiect deschis, schimbat din „Proiect și medii”, fără selector
   în header. SDK-ul se publică drept tarball făcut cu `npm pack` în `sdk/`, fără cont npm:
-  pachetul `web2-lab-sdk`, versiunea `0.1.0`, cu `exports` → `./src/index.js` și `files` → `src`
+  pachetul `web2-lab-sdk`, versiunea `0.2.0`, cu `exports` → `./src/index.js` și `files` → `src`
   (fără build). `private: true` rămâne, ca să blocheze un `npm publish` din greșeală.
 - **Why:** granițe clare între server, UI, SDK și P1; publicarea pe npm nu e necesară.
 - **Evidence:** user, 2026-11-18; Q-004, Q-022, Q-023. Numele, versiunea și `private`: user, plan
-  „Make the SDK packable with npm pack”, 2026-11-27 (Q-043).
-- **Confirmed:** 2026-12-01
+  „Make the SDK packable with npm pack”, 2026-11-27 (Q-043). Versiunea `0.2.0` (operatorul
+  `endsWith`): user, plan „Targeting rule operator endsWith”, 2026-12-02.
+- **Confirmed:** 2026-12-02
 
 ## D-008 · Autentificarea adminului: parolă din variabilă de mediu, cookie de sesiune
 - **Status:** approved
@@ -204,7 +208,7 @@
 - **Evidence:** user, 2026-11-26: primul deploy făcut, experimentul pornit la 08:05, evenimentele de
   test șterse în Neon înainte de start; user, 2026-11-26: fără ștergeri sau modificări în
   `exposures`, `conversions`, `ingested_events` până la final, `SELECT` permis.
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-02
 
 ## D-017 · CI: GitHub Actions rulează testele SDK, P1, dashboard și server; fără deploy
 - **Status:** approved
@@ -218,7 +222,7 @@
 - **Evidence:** user, plan „CI with GitHub Actions”, 2026-11-26 (trigger-ele: push pe `main` și PR);
   user, plan „README.md describes the finished project”, 2026-11-27 (testele dashboard-ului, deja în
   `test.yml`, intră în regulă).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-02
 
 ## D-018 · API-ul SDK-ului: D-011 plus actualizări live (SSE, polling), cache local și starea `stale`
 - **Status:** approved
@@ -245,7 +249,7 @@
 - **Evidence:** user, plan „Live configuration updates (SSE, polling fallback, local cache, stale
   state)”, 2026-11-26 (versiunea citită la 15 s, `connect`/`close`/`status`, fără întoarcere la
   SSE, P1 neschimbat, cele cinci presupuneri). Înlocuiește D-011.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-02
 
 ## D-019 · Sesiunea adminului: hash scrypt din `ADMIN_PASSWORD_HASH`, token în memorie 8 h
 - **Status:** approved

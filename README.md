@@ -46,8 +46,8 @@ Pune cheia prod în `.env` ca `P1_SDK_KEY`, apoi `docker compose up -d --wait` d
 SDK-ul se distribuie ca tarball `npm pack`, fără registry npm (D-007). P1 și serverul îl
 folosesc în continuare din sursă (`sdk/src`, D-015).
 ```bash
-(cd sdk && npm pack)                                   # face sdk/web2-lab-sdk-0.1.0.tgz
-cd /calea/spre/aplicatia-ta && npm install /calea/spre/web2-lab-sdk-0.1.0.tgz
+(cd sdk && npm pack)                                   # face sdk/web2-lab-sdk-0.2.0.tgz
+cd /calea/spre/aplicatia-ta && npm install /calea/spre/web2-lab-sdk-0.2.0.tgz
 ```
 În aplicație (modul ES, într-un bundler sau în Node):
 ```js
@@ -85,6 +85,7 @@ de `127.0.0.1` și `localhost`. Metoda, comanda și rezultatele: `docs/LOAD-TEST
 | SDK pentru browser și Node | doar browser |
 | Segmente salvate | fără segmente; doar reguli pe atribute și rollout |
 | Istoricul configurației | doar jurnalul de audit, fără revenire la o versiune anterioară |
+| Reguli de targetare („email se termină cu…”) | operatorii `equals`, `in` și `endsWith`; `endsWith` face diferența între majuscule și minuscule (`Ana@UPT.RO` nu se termină cu `@upt.ro`), deci aplicația trimite atributul deja normalizat (D-004) |
 
 ### Neconstruit încă
 - Din dashboard: crearea flag-urilor, regulile de targetare, descrierile, etichetele și arhivarea.

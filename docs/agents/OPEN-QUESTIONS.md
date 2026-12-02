@@ -309,6 +309,7 @@
 - **Who answers:** the user
 - **Proposed answer:**
 - **Answer:** 2026-11-18 (user): `equals` și `in` (în listă), pe atributele utilizatorului.
+  2026-12-02 (user): și `endsWith` (fișa: „email se termină cu…”), cu majuscule și minuscule distincte.
 - **Recorded as:** D-004
 
 ## Q-022 · Gestionează dashboard-ul mai multe proiecte?
