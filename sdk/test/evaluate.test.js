@@ -69,6 +69,48 @@ test('a rule on a missing attribute or with an unknown operator does not match',
   assert.equal(evaluate('new-checkout', flag, { userId: 'user-1', attributes: { plan: 'beta' } }), 'blue');
 });
 
+// endsWith (D-004, C-001): a string attribute ending in value, case-sensitive.
+const upt = () => ({
+  ...colors(),
+  rules: [{ attribute: 'email', operator: 'endsWith', value: '@upt.ro', serve: 'green' }],
+});
+const withEmail = (email) => ({ userId: 'user-1', attributes: { email } });
+
+test('endsWith matches a string attribute that ends with the value', () => {
+  assert.equal(evaluate('new-checkout', upt(), withEmail('ana@upt.ro')), 'green');
+  assert.equal(evaluate('new-checkout', upt(), withEmail('@upt.ro')), 'green');
+});
+
+test('endsWith does not match another suffix, another case or the value in the middle', () => {
+  for (const email of ['ana@gmail.com', 'ANA@UPT.RO', 'ana@Upt.ro', 'ana@upt.ro.com', 'upt.ro', '']) {
+    assert.equal(evaluate('new-checkout', upt(), withEmail(email)), 'blue', email);
+  }
+});
+
+test('endsWith on a missing attribute does not match and does not throw', () => {
+  assert.equal(evaluate('new-checkout', upt(), user1), 'blue');
+  assert.equal(evaluate('new-checkout', upt(), { userId: 'user-1' }), 'blue');
+});
+
+test('endsWith on a non-string attribute does not match and does not throw', () => {
+  for (const email of [42, null, undefined, true, ['ana@upt.ro'], { toString: () => 'ana@upt.ro' }]) {
+    assert.equal(evaluate('new-checkout', upt(), withEmail(email)), 'blue', String(email));
+  }
+  const digits = { ...colors(), rules: [{ attribute: 'age', operator: 'endsWith', value: '2', serve: 'green' }] };
+  assert.equal(evaluate('new-checkout', digits, { userId: 'user-1', attributes: { age: 42 } }), 'blue');
+});
+
+test('a later endsWith rule matches after earlier rules miss', () => {
+  const flag = {
+    ...colors(),
+    rules: [
+      { attribute: 'plan', operator: 'equals', value: 'beta', serve: 'red' },
+      { attribute: 'email', operator: 'endsWith', value: '@upt.ro', serve: 'green' },
+    ],
+  };
+  assert.equal(evaluate('new-checkout', flag, withEmail('ana@upt.ro')), 'green');
+});
+
 test('the variant is chosen by bucket', () => {
   assert.equal(evaluate('new-checkout', colors(), user1), 'blue'); // 31 in [0, 50)
   assert.equal(evaluate('new-checkout', colors(), user2), 'green'); // 89 in [50, 100)
