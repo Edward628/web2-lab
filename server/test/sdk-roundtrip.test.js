@@ -1,15 +1,17 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { init } from '../../sdk/src/index.js';
+import { hashPassword } from '../src/admin.js';
 import { testPool, reset, seed, listen, addExperiment } from './helpers.js';
 
 // Both sides of C-002 and C-003: the real SDK against the real server and PostgreSQL.
+const PASSWORD = 'test-only password';
 const pool = testPool();
 let app;
 before(async () => {
   await reset(pool);
   await seed(pool);
-  app = await listen(pool);
+  app = await listen(pool, { adminPasswordHash: await hashPassword(PASSWORD) });
 });
 after(async () => {
   await app?.close();
@@ -67,4 +69,41 @@ test('connect() alone loads the configuration through the stream', async () => {
   } finally {
     ff.close();
   }
+});
+
+// The DoD (README): a flag changed in the dashboard shows in the apps in under 2 s. The
+// admin API write pushes the new version on the stream (C-006); the SDK refreshes and runs
+// its onUpdate listeners (D-018). setInterval is mocked, so the 15 s tick cannot deliver
+// it. Timed from just before the PATCH is sent to the listener seeing the new value.
+test('a flag changed through the admin API reaches a connected SDK in under 2 s', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const login = await fetch(`${app.baseUrl}/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: PASSWORD }),
+  });
+  assert.equal(login.status, 204);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const ff = init({ sdkKey: 'key-a-dev', baseUrl: app.baseUrl, storage: null });
+  ff.identify('user-1', { country: 'RO' });
+  t.after(() => ff.close());
+  let seenAt;
+  ff.onUpdate(() => {
+    if (!ff.isEnabled('new-checkout')) seenAt ??= performance.now();
+  });
+  ff.connect();
+  for (let i = 0; i < 100 && !ff.isEnabled('new-checkout'); i++) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ff.isEnabled('new-checkout'), true); // connected, version 7 loaded
+  const start = performance.now();
+  const res = await fetch(`${app.baseUrl}/admin/flags/new-checkout?env=dev`, {
+    method: 'PATCH',
+    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: false }),
+  });
+  assert.equal(res.status, 200);
+  for (let i = 0; i < 100 && seenAt === undefined; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.notEqual(seenAt, undefined, 'the SDK never saw the change');
+  const ms = seenAt - start;
+  t.diagnostic(`admin write → SDK update: ${ms.toFixed(0)} ms`);
+  assert.ok(ms < 2000, `${ms} ms`);
 });

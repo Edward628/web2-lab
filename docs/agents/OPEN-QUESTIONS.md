@@ -82,7 +82,7 @@
 - **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-02
 
 ## Q-004 · How are the labs laid out in the repo (one folder per lab, one shared app, …)?
 - **Status:** answered
@@ -499,6 +499,7 @@
   `503` fără corp; numărul scade când un stream se închide; SDK-ul tratează `503` ca orice
   conexiune eșuată (D-018). Construit înainte de primul deploy după experiment (D-016).
 - **Recorded as:** C-006
+- **Confirmed:** 2026-12-02
 
 ## Q-038 · Câte încercări de login acceptă serverul, și ce face peste limită?
 - **Status:** answered
@@ -553,7 +554,7 @@
   (Q-038, C-007: o limită în total, nu per IP, dar orice logică pe IP ar vedea IP-urile
   Cloudflare). Până la 2026-12-03 08:05 Europe/Bucharest nu se schimbă nimic în fața P1 live
   (D-016: DNS, proxy, domeniu, Worker).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-02
 
 ## Q-042 · Cum se editează rata de bază și MDE ale unui experiment?
 - **Status:** open
@@ -597,3 +598,4 @@
   dacă contează (trafic, latență, cerința din D-003) și dacă același lucru se întâmplă cu Cloudflare
   (Q-041). O schimbare în server sau în SDK atinge C-002; pe `sdk/` și pe serviciul live nu se face
   deploy până la 2026-12-03 08:05 (D-016).
+- **Confirmed:** 2026-12-02

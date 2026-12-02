@@ -22,8 +22,8 @@ test('npm pack makes a tarball with only package.json and src/, installable and 
 
   const [packed] = JSON.parse(npm(['pack', '--json', '--pack-destination', out], sdkDir));
   assert.equal(packed.name, 'web2-lab-sdk');
-  assert.equal(packed.version, '0.2.0');
-  assert.equal(packed.filename, 'web2-lab-sdk-0.2.0.tgz');
+  assert.equal(packed.version, '0.3.0');
+  assert.equal(packed.filename, 'web2-lab-sdk-0.3.0.tgz');
 
   const srcFiles = readdirSync(join(sdkDir, 'src')).map((f) => `src/${f}`);
   const files = packed.files.map((f) => f.path).sort();

@@ -74,7 +74,8 @@ export function createApp({ pool, p1SdkKey, adminPasswordHash }) {
   app.disable('x-powered-by');
   serveP1(app, p1SdkKey);
   serveDashboard(app);
-  adminRoutes(app, { pool, adminPasswordHash });
+  const streams = createStreams(pool); // shared: admin writes push on it (C-006)
+  adminRoutes(app, { pool, adminPasswordHash, streams });
 
   app.options('/sdk/config', cors, (req, res) => {
     res.set('Access-Control-Allow-Methods', 'GET');
@@ -104,7 +105,6 @@ export function createApp({ pool, p1SdkKey, adminPasswordHash }) {
     res.json(config);
   });
 
-  const streams = createStreams(pool);
   app.get('/sdk/stream', cors, async (req, res) => {
     const key = req.query.key;
     if (typeof key !== 'string' || key === '') return res.status(400).end();

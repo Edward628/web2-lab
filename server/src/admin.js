@@ -190,8 +190,9 @@ async function listFlags(pool, envName) {
   });
 }
 
-// → { flag, version }, 'not-found', or 'rollout-not-boolean'. One transaction (D-020):
-// the flag row is locked, so concurrent changes to it apply one after the other.
+// → { flag, version, environmentId, changed }, 'not-found', or 'rollout-not-boolean'.
+// One transaction (D-020): the flag row is locked, so concurrent changes to it apply one
+// after the other. `changed` = the version was raised.
 async function updateFlag(pool, envName, key, change) {
   return transaction(pool, async (db) => {
     const env = await openEnvironment(db, envName);
@@ -221,7 +222,7 @@ async function updateFlag(pool, envName, key, change) {
     // Deep equality, not JSON text: JSONB returns object keys in its own order.
     if (isDeepStrictEqual(before, after)) {
       const v = await db.query('SELECT config_version FROM environments WHERE id = $1', [env.id]);
-      return { flag: flagView(row), version: v.rows[0].config_version };
+      return { flag: flagView(row), version: v.rows[0].config_version, environmentId: env.id, changed: false };
     }
     await db.query(
       `UPDATE flag_environments SET enabled = $3, variants = $4 WHERE flag_id = $1 AND environment_id = $2`,
@@ -237,11 +238,11 @@ async function updateFlag(pool, envName, key, change) {
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [env.id, row.id, action, JSON.stringify(before), JSON.stringify(after), version],
     );
-    return { flag: flagView(updated), version };
+    return { flag: flagView(updated), version, environmentId: env.id, changed: true };
   });
 }
 
-export function adminRoutes(app, { pool, adminPasswordHash }) {
+export function adminRoutes(app, { pool, adminPasswordHash, streams }) {
   const credentials = adminPasswordHash ? parseHash(adminPasswordHash) : null;
   if (adminPasswordHash && credentials === null) {
     // The name only: the value never goes to the log (D-008).
@@ -368,7 +369,9 @@ export function adminRoutes(app, { pool, adminPasswordHash }) {
     }
     if (result === 'not-found') return res.status(404).end();
     if (result === 'rollout-not-boolean') return res.status(400).end();
-    res.json(result);
+    // Committed: a connected SDK that refreshes now reads the new version (C-006, D-020).
+    if (result.changed) streams.notify(result.environmentId, result.version);
+    res.json({ flag: result.flag, version: result.version });
   });
 
   // Any other /admin path or method (C-007): 401 without a session, 404 with one, no

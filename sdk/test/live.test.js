@@ -114,6 +114,24 @@ test('any version refreshes when there is no configuration yet', async (t) => {
   ff.close();
 });
 
+test('a newer version on the stream refreshes, then the onUpdate listeners run', async (t) => {
+  const sources = fakeEventSource(t);
+  stubFetch(t);
+  const ff = client(t, { config: configV(7) });
+  ff.identify('user-1');
+  const seen = [];
+  ff.onUpdate(() => seen.push(ff.isEnabled('new-checkout')));
+  ff.connect();
+  sources[0].emit('version', '7');
+  await settle();
+  assert.deepEqual(seen, []);
+  sources[0].emit('version', '8');
+  await settle();
+  await settle();
+  assert.deepEqual(seen, [true]);
+  ff.close();
+});
+
 test('after an error the stream is closed and reopened 3 s later; an open resets the count', (t) => {
   const sources = fakeEventSource(t);
   stubFetch(t);

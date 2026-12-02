@@ -155,3 +155,45 @@ test('a config body that stalls past 10 s is an error, not rejected (D-013)', as
   await settle();
   assert.equal(result, 'error');
 });
+
+// onUpdate (D-018): listeners run after a refresh() that returns 'updated', once the new
+// configuration is current; never after 'not-modified', 'error' or 'rejected'.
+test('onUpdate listeners run after updated, with the new configuration in place; not otherwise', async (t) => {
+  const responses = [
+    { status: 200, etag: '"7"', body: configV(7, 100) },
+    { status: 304, etag: '"7"' },
+    { status: 500 },
+    { status: 200, etag: '"8"', body: 'not json {' },
+    { status: 200, etag: '"8"', body: configV(8, 30) },
+  ];
+  const s = await serve(() => responses.shift());
+  t.after(s.close);
+  const ff = init({ sdkKey: 'k', baseUrl: s.baseUrl, storage: null });
+  ff.identify('user-1');
+  const seen = [];
+  ff.onUpdate(() => seen.push(['a', ff.isEnabled('new-checkout')]));
+  ff.onUpdate(() => seen.push(['b', ff.isEnabled('new-checkout')]));
+  assert.equal(await ff.refresh(), 'updated');
+  assert.deepEqual(seen, [['a', true], ['b', true]]);
+  assert.equal(await ff.refresh(), 'not-modified');
+  assert.equal(await ff.refresh(), 'error');
+  assert.equal(await ff.refresh(), 'rejected');
+  assert.equal(seen.length, 2);
+  assert.equal(await ff.refresh(), 'updated');
+  assert.deepEqual(seen.slice(2), [['a', false], ['b', false]]); // bucket 31, rollout 30
+});
+
+test('a listener that throws is logged; refresh() still resolves updated and the others run', async (t) => {
+  const s = await serve(() => ({ status: 200, etag: '"7"', body: configV(7, 100) }));
+  t.after(s.close);
+  const errors = t.mock.method(console, 'error', () => {});
+  const ff = init({ sdkKey: 'k', baseUrl: s.baseUrl, storage: null });
+  let after = 0;
+  ff.onUpdate(() => {
+    throw new Error('listener broke');
+  });
+  ff.onUpdate(() => (after += 1));
+  assert.equal(await ff.refresh(), 'updated');
+  assert.equal(after, 1);
+  assert.equal(errors.mock.callCount(), 1);
+});

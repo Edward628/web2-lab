@@ -16,7 +16,7 @@
 - D-007 · Structura repo-ului, proiectele și publicarea SDK-ului
 - D-008 · Autentificarea adminului: parolă din variabilă de mediu, cookie de sesiune
 - D-010 · Versiunea configurației: un întreg per mediu
-- D-013 · P1 așteaptă configurația cel mult 5 s; cererea configurației din SDK expiră la 10 s
+- D-013 · P1 așteaptă configurația cel mult 5 s, apoi urmează actualizările; cererea configurației din SDK expiră la 10 s
 - D-014 · Hosting: serverul pe Render, baza pe Neon, P1 pe aceeași origine
 - D-015 · P1: SDK-ul din sursă; cheia din `p1/config.js` local sau din `P1_SDK_KEY` pe server; track doar la rezervare validă
 - D-016 · Experimentul `reserve-button-color` rulează 7 zile; până la final, fără deploy pe `p1/` sau `sdk/` și fără schimbări la flag
@@ -116,12 +116,13 @@
   lângă fiecare parte (`server/test`, `sdk/test`). Modelul de date suportă mai multe
   proiecte; dashboard-ul are un proiect deschis, schimbat din „Proiect și medii”, fără selector
   în header. SDK-ul se publică drept tarball făcut cu `npm pack` în `sdk/`, fără cont npm:
-  pachetul `web2-lab-sdk`, versiunea `0.2.0`, cu `exports` → `./src/index.js` și `files` → `src`
+  pachetul `web2-lab-sdk`, versiunea `0.3.0`, cu `exports` → `./src/index.js` și `files` → `src`
   (fără build). `private: true` rămâne, ca să blocheze un `npm publish` din greșeală.
 - **Why:** granițe clare între server, UI, SDK și P1; publicarea pe npm nu e necesară.
 - **Evidence:** user, 2026-11-18; Q-004, Q-022, Q-023. Numele, versiunea și `private`: user, plan
   „Make the SDK packable with npm pack”, 2026-11-27 (Q-043). Versiunea `0.2.0` (operatorul
-  `endsWith`): user, plan „Targeting rule operator endsWith”, 2026-12-02.
+  `endsWith`): user, plan „Targeting rule operator endsWith”, 2026-12-02. Versiunea `0.3.0`
+  (`onUpdate`): user, plan „Flag changes reach the apps in under 2 s (push on write, P1 live)”, 2026-12-02.
 - **Confirmed:** 2026-12-02
 
 ## D-008 · Autentificarea adminului: parolă din variabilă de mediu, cookie de sesiune
@@ -145,19 +146,25 @@
 - **Evidence:** user, plan „Server: docker-compose, schema și GET /sdk/config”, 2026-11-25.
 - **Confirmed:** 2026-12-01
 
-## D-013 · P1 așteaptă configurația cel mult 5 s; cererea configurației din SDK expiră la 10 s
+## D-013 · P1 așteaptă configurația cel mult 5 s, apoi urmează actualizările; cererea configurației din SDK expiră la 10 s
 - **Status:** approved
 - **Rule:** P1 așteaptă primul `refresh()` cel mult 5 s. Dacă răspunsul vine la timp (orice
-  rezultat), citește varianta o dată cu `getVariant`. Altfel afișează controlul (`blue`) fără
+  rezultat), citește varianta cu `getVariant`, apoi din nou după fiecare actualizare a
+  configurației (`onUpdate`, D-018), și repictează butonul. Altfel afișează controlul (`blue`) fără
   să apeleze `getVariant`, deci fără expunere, și rămâne pe control pentru acea încărcare a
-  paginii chiar dacă configurația vine mai târziu. În SDK, cererea configurației (C-002) are un
+  paginii chiar dacă configurația vine mai târziu. În ambele cazuri P1 apelează `connect()`
+  după prima citire (sau după cele 5 s). Limită acceptată: expunerea rămâne una per utilizator și
+  flag, cu prima variantă (D-005), deci după o repictare (de exemplu kill switch-ul pe
+  `reserve-button-color`) o conversie se numără la varianta văzută prima, nu la cea afișată. În SDK, cererea configurației (C-002) are un
   timeout de 10 s (`AbortSignal.timeout(10_000)`), ca POST-ul de evenimente (D-011): o cerere
   sau un corp fără răspuns în 10 s întoarce `'error'` din `refresh()`.
 - **Why:** un server care acceptă conexiunea dar nu răspunde ținea skeleton-ul pe ecran
   oricât (review-ul de performanță al PR-ului #15); o expunere fără ca utilizatorul să fi văzut
   varianta ar strica experimentul (D-005).
-- **Evidence:** user, review-ul PR-ului #15, 2026-11-25; nota din Q-005 (2026-11-25).
-- **Confirmed:** 2026-11-27
+- **Evidence:** user, review-ul PR-ului #15, 2026-11-25; nota din Q-005 (2026-11-25). Actualizările
+  live, pagina întârziată rămâne pe control, limita conversiei după repictare: user, plan „Flag changes
+  reach the apps in under 2 s (push on write, P1 live)”, 2026-12-02.
+- **Confirmed:** 2026-12-02
 
 ## D-014 · Hosting: serverul pe Render, baza pe Neon, P1 pe aceeași origine
 - **Status:** approved
@@ -240,6 +247,10 @@
     contează), trece pe polling: `refresh()` imediat, apoi la 30 s, până la `close()`; nu se mai
     întoarce la SSE. `connect()` de două ori deschide un singur stream.
   - `close()` oprește stream-ul, reconectarea în așteptare și polling-ul.
+  - `onUpdate(listener)`: `listener` rulează, fără argumente, după fiecare `refresh()` care întoarce
+    `'updated'`, după ce configurația nouă e cea curentă. Pot fi mai mulți; nu se pot scoate, iar
+    `close()` îi păstrează. Unul care aruncă e prins și scris în log (`console.error`); ceilalți
+    rulează, iar `refresh()` tot întoarce `'updated'`.
   - `status()` → `'ok' | 'stale'`: `'stale'` când au trecut 60 s de la `init` sau de la ultima
     confirmare. Confirmă: `open`, un mesaj `version` valid, un `refresh()` cu `'updated'` sau
     `'not-modified'`. Nu confirmă: `'error'`, `'rejected'`, configurația din cache.
@@ -248,7 +259,8 @@
   deterministă.
 - **Evidence:** user, plan „Live configuration updates (SSE, polling fallback, local cache, stale
   state)”, 2026-11-26 (versiunea citită la 15 s, `connect`/`close`/`status`, fără întoarcere la
-  SSE, P1 neschimbat, cele cinci presupuneri). Înlocuiește D-011.
+  SSE, P1 neschimbat, cele cinci presupuneri). Înlocuiește D-011. `onUpdate`: user, plan „Flag changes
+  reach the apps in under 2 s (push on write, P1 live)”, 2026-12-02.
 - **Confirmed:** 2026-12-02
 
 ## D-019 · Sesiunea adminului: hash scrypt din `ADMIN_PASSWORD_HASH`, token în memorie 8 h
