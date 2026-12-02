@@ -154,6 +154,12 @@ Add each command here once it exists, and run it once before you write it down.
   `sdk/`, no change to the `reserve-button-color` flag or its experiment, and no DELETE or UPDATE
   on `exposures`, `conversions` or `ingested_events` in Neon (read-only `SELECT` is fine). Work
   on `p1/` and `sdk/` may be built and merged, but not deployed.
+- **Demo service (Q-005):** a second Render service, `web2-lab-demo`
+  (https://web2-lab-demo.onrender.com/), runs `main` against a separate Neon branch `demo` (a copy
+  of production made on 2026-11-30), so a classmate can see the whole site before the experiment
+  ends. It does not touch the experiment (D-016). The demo seed (demo flags) was run there on
+  2026-12-01.
+- Render's proxy turns the ETag `"N"` into `W/"N"`, so the SDK gets `200`, never `304` (Q-044).
 - How labs are handed in, and any tag: not decided yet (Q-005).
 
 ## 6. Definition of done
