@@ -1,6 +1,7 @@
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
+import { hashPassword } from '../src/admin.js';
 import { testPool, reset, seed, listen } from './helpers.js';
 
 // GET /sdk/stream (C-006) against a real PostgreSQL (TEST_DATABASE_URL): "version N" on
@@ -207,4 +208,73 @@ test('at the cap, an EventSource gets "error" and stays closed', { timeout: 2000
   await settle();
   assert.equal(opened, false);
   assert.equal(es.readyState, EventSource.CLOSED);
+});
+
+// The push (C-006): an admin write that raises an environment's version sends it at once
+// to that environment's open streams. setInterval is mocked, so the 15 s tick cannot be
+// the sender; within() fails a message that does not come in real time.
+const PASSWORD = 'test-only password';
+let passwordHash;
+
+async function startAdmin(t) {
+  passwordHash ??= await hashPassword(PASSWORD);
+  const app = await listen(pool, { adminPasswordHash: passwordHash });
+  t.after(app.close);
+  const res = await fetch(`${app.baseUrl}/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: PASSWORD }),
+  });
+  assert.equal(res.status, 204);
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  const patch = (key, env, body) =>
+    fetch(`${app.baseUrl}/admin/flags/${encodeURIComponent(key)}?env=${env}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  return { ...app, patch };
+}
+
+const within = (promise, ms = 1000) =>
+  Promise.race([promise, delay(ms).then(() => Promise.reject(new Error(`no message within ${ms} ms`)))]);
+
+test('a PATCH that raises the version sends it at once to every stream of that environment only', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const app = await startAdmin(t);
+  const a1 = await openStream(app.baseUrl, 'key-a-dev');
+  const a2 = await openStream(app.baseUrl, 'key-a-dev');
+  const prod = await openStream(app.baseUrl, 'key-a-prod');
+  for (const s of [a1, a2, prod]) t.after(s.close);
+  assert.equal(await a1.next(), version(7));
+  assert.equal(await a2.next(), version(7));
+  assert.equal(await prod.next(), version(3));
+  const res = await app.patch('new-checkout', 'dev', { enabled: false });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).version, 8);
+  assert.equal(await within(a1.next()), version(8));
+  assert.equal(await within(a2.next()), version(8));
+  let early = false;
+  const pending = prod.next().then((m) => ((early = true), m));
+  await settle();
+  assert.equal(early, false); // no push to prod
+  t.mock.timers.tick(15000);
+  assert.equal(await pending, version(3)); // the tick's
+});
+
+test('a PATCH that changes nothing, or fails, sends nothing', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const app = await startAdmin(t);
+  const s = await openStream(app.baseUrl, 'key-a-dev');
+  t.after(s.close);
+  assert.equal(await s.next(), version(7));
+  assert.equal((await app.patch('new-checkout', 'dev', { enabled: true })).status, 200); // already on
+  assert.equal((await app.patch('no-such-flag', 'dev', { enabled: false })).status, 404);
+  assert.equal((await app.patch('reserve-button-color', 'dev', { rollout: 50 })).status, 400);
+  let early = false;
+  const pending = s.next().then((m) => ((early = true), m));
+  await settle();
+  assert.equal(early, false);
+  t.mock.timers.tick(15000);
+  assert.equal(await pending, version(7)); // the tick's, still 7
 });
