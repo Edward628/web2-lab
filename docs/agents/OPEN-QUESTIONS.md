@@ -52,6 +52,7 @@
 - Q-041 · Ce serviciu Cloudflare trebuie integrat, și de ce?
 - Q-042 · Cum se editează rata de bază și MDE ale unui experiment?
 - Q-043 · Cum se împachetează SDK-ul cu `npm pack`? · _answered_
+- Q-044 · Contează că proxy-ul Render schimbă ETag-ul `"N"` în `W/"N"`, deci SDK-ul primește mereu `200`, nu `304`?
 
 ---
 
@@ -114,8 +115,12 @@
   experiment runs 2026-11-26 08:05 – 2026-12-03 08:05 Europe/Bucharest; test events cleared in
   Neon before it started; deploy freeze until then (D-016).
   Still open: how labs are handed in, and any tag.
+  Demo service, 2026-12-02 (user): a second Render service, `web2-lab-demo`
+  (https://web2-lab-demo.onrender.com/), runs `main` against a separate Neon branch `demo` (a copy
+  of production made on 2026-11-30), so a classmate can see the whole site before the experiment
+  ends. It does not touch the experiment (D-016): another service, another database branch. The
+  demo seed (demo flags) was run on the `demo` branch on 2026-12-01.
 - **Recorded as:** D-014, D-015 (hosting), D-016 (experiment freeze)
-- **Confirmed:** 2026-11-27
 
 ## Q-006 · What are the design tokens (colors, fonts, spacing), and is there a design board?
 - **Status:** open
@@ -576,3 +581,18 @@
   version`): `sdk/package.json` are doar `private`, `type` și `scripts`. Codul nu respectă D-007;
   P1 și serverul folosesc SDK-ul din sursă (`sdk/src`, D-015). Userul planifică repararea separat.
   `sdk/` e înghețat pentru deploy până la 2026-12-03 08:05 (D-016), dar se poate merge-ui.
+
+## Q-044 · Contează că proxy-ul Render schimbă ETag-ul `"N"` în `W/"N"`, deci SDK-ul primește mereu `200`, nu `304`?
+- **Status:** open
+- **Blocks:** cache-ul cu ETag al configurației pe Render (D-003, C-002); orice proxy în fața serverului (Q-041)
+- **Who answers:** the user
+- **Proposed answer:**
+- **Answer:**
+- **Recorded as:**
+- **Note:** 2026-12-02 (user): proxy-ul Render rescrie header-ul `ETag: "N"` trimis de server
+  (`server/src/app.js`) în `ETag: W/"N"`. SDK-ul (`sdk/src/index.js`) trimite înapoi exact ce a
+  primit (`If-None-Match: W/"N"`), iar serverul compară șirul exact cu `"N"`, deci nu se potrivește
+  niciodată: fiecare `refresh()` primește `200` cu toată configurația în loc de `304`. De verificat
+  dacă contează (trafic, latență, cerința din D-003) și dacă același lucru se întâmplă cu Cloudflare
+  (Q-041). O schimbare în server sau în SDK atinge C-002; pe `sdk/` și pe serviciul live nu se face
+  deploy până la 2026-12-03 08:05 (D-016).
