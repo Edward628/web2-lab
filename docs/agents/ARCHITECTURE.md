@@ -35,7 +35,7 @@ server/src/admin.js  hashPassword, parseHash; adminRoutes(app, …): login / log
                      GET /admin/audit?env=[&flag=][&before=]: audit_log newest first, 50 a page, id cursor
 server/src/experiments.js experimentResults(db, environmentId): exposed / converted per variant, each variant vs the control (the default, D-021)
 server/src/stats.js  normalCdf, minSample, compare (z-test pooled SE, Wald CI), verdict (D-001, D-021); no dependency
-server/src/stream.js streamTarget(pool, key), createStreams(pool).add/full: "version N" on connect and every 15 s, one timer per environment with open streams; at most 200 open in total, then 503 (C-006)
+server/src/stream.js streamTarget(pool, key), createStreams(pool).add/full/notify: "version N" on connect, at once after an admin write raised it (notify), and every 15 s, one timer per environment with open streams; at most 200 open in total, then 503 (C-006)
 server/src/events.js validateBatch(body), environmentOf(pool, key), ingestBatch(pool, envId, events): one transaction
 server/src/seed.js   seedParkingLot(pool) → { dev, prod } SDK keys; idempotent; adds missing demo flags (+1 version)
 server/scripts/seed.js  `npm run seed`: migrate + seedParkingLot on DATABASE_URL, prints the keys
@@ -45,7 +45,7 @@ server/scripts/load-test.js  `npm run load-test`: 1,000 events/s to POST /sdk/ev
 
 p1/index.html        DS-web2-parking (states loading, list, invalid, success); p1/styles.css
 p1/src/app.js        import ../config.js → getUserId → init + identify → firstVariant → body[data-variant]
-p1/src/variant.js    firstVariant(ff, flagKey): waits ≤ 5 s for refresh(), then getVariant once; late → 'blue', no exposure (D-013)
+p1/src/variant.js    liveVariant(ff, flagKey, apply): waits ≤ 5 s for refresh(), then getVariant; late → 'blue', no exposure; then connect(), and on time a re-read after each update (D-013)
 p1/src/user-id.js    getUserId(storage): 32 hex in localStorage; a new id per page load when storage is blocked
 p1/src/reservation.js SPOTS (6 fixed), loadReservation / reserve (1 h hold, track('reserve_click') only when valid) / cancel, variantOf
 p1/config.example.js sdkKey + baseUrl template; the real p1/config.js is gitignored (D-015)
@@ -60,17 +60,19 @@ dashboard/src/app.js, login.js  the pages: DOM nodes and textContent only; a 401
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| SDK | `sdk/` | browser SDK: bucketing (D-004) and local evaluation (C-001, D-011) on a configuration passed to `init`, loaded from the `localStorage` cache, or fetched by `refresh()` with ETag (C-002, D-003); invalid configurations are rejected. `connect()` keeps it current over SSE (C-006), or by polling every 30 s after 3 failures (D-018); `status()` reports `stale`. Exposures, conversions and evaluation counts are batched to `POST /sdk/events` (C-003), one request at a time. ES modules, no dependencies; tests in `sdk/test` | `server/` via C-002, C-003, C-006 |
-| P1 | `p1/` | the parking page (DS-web2-parking): static HTML + ES modules, imports the SDK from `../sdk/src` (D-015), no backend of its own (D-006). Reservation and anonymous user id in `localStorage`. Without a config (`p1/config.js` locally, or `P1_SDK_KEY` on the server) it shows the control and logs to the console. Tests in `p1/test` (pure modules; the page itself is checked by hand) | `server/` via the SDK (C-002, C-003) |
+| SDK | `sdk/` | browser SDK: bucketing (D-004) and local evaluation (C-001, D-011) on a configuration passed to `init`, loaded from the `localStorage` cache, or fetched by `refresh()` with ETag (C-002, D-003); invalid configurations are rejected. `connect()` keeps it current over SSE (C-006), or by polling every 30 s after 3 failures (D-018); `onUpdate` listeners run after each new configuration; `status()` reports `stale`. Exposures, conversions and evaluation counts are batched to `POST /sdk/events` (C-003), one request at a time. ES modules, no dependencies; tests in `sdk/test` | `server/` via C-002, C-003, C-006 |
+| P1 | `p1/` | the parking page (DS-web2-parking): static HTML + ES modules, imports the SDK from `../sdk/src` (D-015), no backend of its own (D-006). Reservation and anonymous user id in `localStorage`. Without a config (`p1/config.js` locally, or `P1_SDK_KEY` on the server) it shows the control and logs to the console. It calls `connect()` and repaints the button after each configuration update (D-013). Tests in `p1/test` (pure modules; the page itself is checked by hand) | `server/` via the SDK (C-002, C-003, C-006) |
 | Dashboard | `dashboard/` | the admin screens DS-web2-login, DS-web2-flags, DS-web2-experiment and DS-web2-audit: static HTML + ES modules served by the server from a fixed list at `/dashboard/`; lists an environment's flags and flips the switch (the kill switch, confirmation in prod), shows each experiment's results (D-001, D-021) and the audit log, filterable by flag, through the admin API. Tests in `dashboard/test` (pure modules; the pages are checked by hand) | `server/` via C-007 |
-| Server | `server/` | Express API: `GET /sdk/config` builds the key's environment configuration from PostgreSQL, checks it with the SDK's `isValidConfig` (imported from `../sdk/src`), serves it with `ETag: "<version>"` / 304 and CORS. `GET /sdk/stream` sends the environment's `config_version` on connect and every 15 s while streams are open (C-006). `POST /sdk/events` stores exposures, conversions (only after a stored exposure) and `last_evaluated_at`, idempotent by event id (C-003, D-005). `/admin/*` (C-007): one admin with an in-memory session (D-019) lists an environment's flags and changes the switch or a boolean rollout; each change bumps `config_version` and writes `audit_log` in one transaction (D-020). It also returns each experiment's results: users exposed and converted per variant, and each variant against the control with the 95% CI, p-value and minimum sample (D-001, D-021). And it reads the audit log, newest first, 50 a page with an id cursor, filterable by flag. Schema applied at start. Tests in `server/test` against a real `web2_test` database | PostgreSQL; SDK via C-002 |
+| Server | `server/` | Express API: `GET /sdk/config` builds the key's environment configuration from PostgreSQL, checks it with the SDK's `isValidConfig` (imported from `../sdk/src`), serves it with `ETag: "<version>"` / 304 and CORS. `GET /sdk/stream` sends the environment's `config_version` on connect, at once after an admin write raised it, and every 15 s while streams are open (C-006). `POST /sdk/events` stores exposures, conversions (only after a stored exposure) and `last_evaluated_at`, idempotent by event id (C-003, D-005). `/admin/*` (C-007): one admin with an in-memory session (D-019) lists an environment's flags and changes the switch or a boolean rollout; each change bumps `config_version` and writes `audit_log` in one transaction (D-020). It also returns each experiment's results: users exposed and converted per variant, and each variant against the control with the 95% CI, p-value and minimum sample (D-001, D-021). And it reads the audit log, newest first, 50 a page with an id cursor, filterable by flag. Schema applied at start. Tests in `server/test` against a real `web2_test` database | PostgreSQL; SDK via C-002 |
 
 ## Data flow
 SDK `refresh()` → `GET /sdk/config?key=…` (+ `If-None-Match`) → `sdk_keys` → environment
 → `flags` ⋈ `flag_environments` (⟕ `experiments`) → C-001 JSON → `isValidConfig` → 200 + ETag, 304, or 500.
 
 SDK `connect()` → `GET /sdk/stream?key=…` → `sdk_keys` → environment → `version N` now, then every 15 s
-(`SELECT config_version`) → SDK: N newer than its configuration → `refresh()`.
+(`SELECT config_version`) → SDK: N newer than its configuration → `refresh()` → `onUpdate` listeners.
+`PATCH /admin/flags/…` → transaction (D-020) → after `COMMIT`, `notify` → `version N+1` at once on that
+environment's open streams (same instance) → the SDK as above; locally ~15 ms end to end.
 
 SDK batch → `POST /sdk/events?key=…` → validate (400) → `sdk_keys` → environment (404) →
 one transaction, events in order: `ingested_events` (seen id → skip) → `exposures` /

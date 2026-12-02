@@ -18,7 +18,7 @@ conversie, iar dashboard-ul arată rezultatele experimentului, cu semnificație 
 | Dashboard — Lista flag-urilor | Comutatorul Pornit / Oprit pe mediul ales (este kill switch-ul, cu confirmare în prod) și rollout-ul la flag-urile boolean (D-004); semnalează flag-urile stale (neevaluate de 30 de zile) și pe cele 100% într-o direcție de 30 de zile (D-022). |
 | Dashboard — Rezultatele experimentului | Expuneri, conversii și rata per variantă, interval de încredere 95%, p-value (test z), eșantion minim, „nu e semnificativ încă” și avertisment de peeking (D-001, D-021). |
 | Dashboard — Jurnal de audit | Fiecare schimbare a unui flag: ce s-a schimbat, când (ora României), valoarea dinainte și de după. |
-| SDK (`sdk/`) | `init`, `identify`, `isEnabled`, `getVariant`, `track`, `flush`, `refresh`, `connect`, `close`, `status`. Evaluare locală cu bucketing determinist (MurmurHash3), actualizări prin SSE cu fallback la polling, cache în `localStorage`, starea `stale`, evenimente trimise în batch (D-003, D-018). |
+| SDK (`sdk/`) | `init`, `identify`, `isEnabled`, `getVariant`, `track`, `flush`, `refresh`, `connect`, `close`, `status`, `onUpdate`. Evaluare locală cu bucketing determinist (MurmurHash3), actualizări prin SSE cu fallback la polling, cache în `localStorage`, starea `stale`, evenimente trimise în batch (D-003, D-018). |
 | Server (`server/`) | Express + PostgreSQL: configurația cu ETag (`/sdk/config`), stream-ul de versiuni SSE (`/sdk/stream`), ingestia idempotentă de evenimente (`/sdk/events`), API-ul de administrare (`/admin/*`); servește P1 și dashboard-ul. |
 
 Contractele API-urilor: `docs/agents/CONTRACTS.md`. Deciziile: `docs/agents/DECISIONS.md`.
@@ -46,8 +46,8 @@ Pune cheia prod în `.env` ca `P1_SDK_KEY`, apoi `docker compose up -d --wait` d
 SDK-ul se distribuie ca tarball `npm pack`, fără registry npm (D-007). P1 și serverul îl
 folosesc în continuare din sursă (`sdk/src`, D-015).
 ```bash
-(cd sdk && npm pack)                                   # face sdk/web2-lab-sdk-0.2.0.tgz
-cd /calea/spre/aplicatia-ta && npm install /calea/spre/web2-lab-sdk-0.2.0.tgz
+(cd sdk && npm pack)                                   # face sdk/web2-lab-sdk-0.3.0.tgz
+cd /calea/spre/aplicatia-ta && npm install /calea/spre/web2-lab-sdk-0.3.0.tgz
 ```
 În aplicație (modul ES, într-un bundler sau în Node):
 ```js
