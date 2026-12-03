@@ -184,7 +184,7 @@ test('confirm in prod (every change): remove, add, move, rollout, undo', () => {
 });
 
 test('success notice: what changed, the rule count or rollout, and the version', () => {
-  const tail = 'Aplicațiile conectate o primesc în cel mult 15 s; celelalte, la următoarea încărcare.';
+  const tail = 'Aplicațiile conectate o primesc în câteva secunde; celelalte, la următoarea încărcare.';
   for (const [kind, title, rules] of [
     ['remove', 'Regulă ștearsă.', [email, country]],
     ['add', 'Regulă adăugată.', [email]],

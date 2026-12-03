@@ -101,7 +101,7 @@ test('successCopy: the approved text, with the environment and the version', () 
   assert.equal(off.title, 'Flag oprit.');
   assert.equal(
     text(off.body),
-    '`new-checkout` e oprit în prod, în configurația v48. Aplicațiile conectate o primesc în cel mult 15 s; celelalte, la următoarea încărcare.',
+    '`new-checkout` e oprit în prod, în configurația v48. Aplicațiile conectate o primesc în câteva secunde; celelalte, la următoarea încărcare.',
   );
   const on = successCopy(flag({ key: 'dark-mode', enabled: true }), 'dev', 9);
   assert.equal(on.title, 'Flag pornit.');
