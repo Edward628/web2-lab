@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-web2-flag-detail · Detaliul unui flag (mock, approved)</title>
+<style>
+/* Tokens: docs/design/DESIGN.md (aprobate 2026-11-18). Nicio valoare în afara lor. */
+:root {
+  --color-bg:#FFFFFF; --color-surface:#F6F7F9; --color-text:#1F2328; --color-text-muted:#59636E;
+  --color-border:#818B98; --color-divider:#D0D7DE; --color-accent:#4F46E5; --color-accent-hover:#4338CA;
+  --color-on-accent:#FFFFFF; --color-success:#1A7F37; --color-warning:#9A6700; --color-danger:#CF222E;
+  --font-sans:system-ui, "Segoe UI", sans-serif; --font-mono:ui-monospace, Consolas, monospace;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
+  --radius-sm:6px; --radius-md:12px; --duration-fast:150ms; --layout-max:1100px;
+  --text-sm:400 13px/20px var(--font-sans); --text-base:400 15px/24px var(--font-sans);
+  --text-lg:600 18px/28px var(--font-sans); --text-xl:600 24px/32px var(--font-sans);
+  --control-h:36px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --color-bg:#0D1117; --color-surface:#161B22; --color-text:#E6EDF3; --color-text-muted:#9198A1;
+  --color-border:#6E7681; --color-divider:#30363D; --color-accent:#818CF8; --color-accent-hover:#A5B4FC;
+  --color-on-accent:#0D1117; --color-success:#3FB950; --color-warning:#D29922; --color-danger:#F85149;
+}}
+:root[data-theme="dark"] {
+  --color-bg:#0D1117; --color-surface:#161B22; --color-text:#E6EDF3; --color-text-muted:#9198A1;
+  --color-border:#6E7681; --color-divider:#30363D; --color-accent:#818CF8; --color-accent-hover:#A5B4FC;
+  --color-on-accent:#0D1117; --color-success:#3FB950; --color-warning:#D29922; --color-danger:#F85149;
+}
+@media (prefers-reduced-motion: reduce) { :root { --duration-fast:0ms; } }
+
+* { box-sizing:border-box; }
+body { margin:0; background:var(--color-bg); color:var(--color-text); font:var(--text-base); }
+code, .mono { font:var(--text-sm); font-family:var(--font-mono); overflow-wrap:anywhere; }
+:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+.sm { font:var(--text-sm); }
+.muted { color:var(--color-text-muted); }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+p { margin:0; }
+
+/* Bara de control a mock-ului (nu face parte din ecran) */
+.mockbar { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; padding:var(--space-2) var(--space-4);
+  border-bottom:1px dashed var(--color-divider); font:var(--text-sm); color:var(--color-text-muted); }
+
+header { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-4); padding:var(--space-3) var(--space-6);
+  border-bottom:1px solid var(--color-divider); }
+.brand { font-weight:600; }
+nav { display:flex; gap:var(--space-1); flex-wrap:wrap; }
+nav a { color:var(--color-text-muted); text-decoration:none; padding:var(--space-2) var(--space-3); border-radius:var(--radius-sm); }
+nav a[aria-current="page"] { color:var(--color-text); background:var(--color-surface); font-weight:600; }
+nav a:hover { color:var(--color-text); }
+.account { display:flex; align-items:center; gap:var(--space-3); margin-left:auto; }
+
+main { max-width:var(--layout-max); margin:0 auto; padding:var(--space-6); }
+.back { display:inline-flex; align-items:center; min-height:var(--control-h); color:var(--color-accent); text-decoration:none; margin-bottom:var(--space-2); }
+.back:hover { text-decoration:underline; }
+.titlebar { margin-bottom:var(--space-4); }
+h1 { font:var(--text-xl); margin:0; overflow-wrap:anywhere; }
+h1 code { font:var(--text-xl); font-family:var(--font-mono); }
+h2 { font:var(--text-lg); margin:0 0 var(--space-1); }
+.meta { display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-3); margin-top:var(--space-1); }
+
+.btn { font:inherit; min-height:var(--control-h); padding:var(--space-1) var(--space-4); border-radius:var(--radius-sm); cursor:pointer;
+  border:1px solid var(--color-border); background:var(--color-bg); color:var(--color-text);
+  transition:background var(--duration-fast); white-space:nowrap; }
+.btn:hover { background:var(--color-surface); }
+.btn:disabled { cursor:not-allowed; color:var(--color-text-muted); border-color:var(--color-divider); background:var(--color-bg); }
+.btn-primary { background:var(--color-accent); color:var(--color-on-accent); border-color:var(--color-accent); font-weight:600; }
+.btn-primary:hover { background:var(--color-accent-hover); border-color:var(--color-accent-hover); }
+.btn-danger { color:var(--color-danger); border-color:var(--color-danger); }
+.icon-btn { min-width:var(--control-h); padding:var(--space-1) var(--space-2); }
+
+.toolbar { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; margin-bottom:var(--space-4); }
+.seg { display:inline-flex; border:1px solid var(--color-border); border-radius:var(--radius-sm); overflow:hidden; }
+.seg button { font:inherit; border:0; background:var(--color-bg); color:var(--color-text); padding:var(--space-1) var(--space-4); min-height:var(--control-h); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--color-accent); color:var(--color-on-accent); font-weight:600; }
+
+input[type="text"], input[type="number"], select, textarea { font:inherit; min-height:var(--control-h); padding:var(--space-1) var(--space-3); color:var(--color-text);
+  background:var(--color-bg); border:1px solid var(--color-border); border-radius:var(--radius-sm); width:100%; }
+textarea { min-height:calc(var(--control-h) * 2); resize:vertical; font-family:var(--font-mono); font-size:13px; }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color:var(--color-danger); }
+label.field { display:flex; flex-direction:column; gap:var(--space-1); font:var(--text-sm); font-weight:600; }
+.field-error { color:var(--color-danger); font:var(--text-sm); font-weight:400; }
+.hint { font:var(--text-sm); color:var(--color-text-muted); font-weight:400; }
+
+.card { background:var(--color-bg); border:1px solid var(--color-divider); border-radius:var(--radius-md); padding:var(--space-4); margin-bottom:var(--space-4); }
+.card-head { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-start; justify-content:space-between; margin-bottom:var(--space-3); }
+
+/* Regulile: o listă ordonată; ordinea este ordinea de evaluare */
+ol.rules { list-style:none; margin:0; padding:0; border:1px solid var(--color-divider); border-radius:var(--radius-sm); }
+ol.rules li { display:grid; grid-template-columns:var(--space-8) 1fr auto; gap:var(--space-3); align-items:center;
+  padding:var(--space-2) var(--space-3); border-top:1px solid var(--color-divider); }
+ol.rules li:first-child { border-top:0; }
+.num { font-weight:600; color:var(--color-text-muted); text-align:right; }
+.rule-text { overflow-wrap:anywhere; }
+.rule-text .op { color:var(--color-text-muted); }
+.rule-actions { display:flex; gap:var(--space-1); }
+.fallthrough { padding:var(--space-2) var(--space-3); color:var(--color-text-muted); font:var(--text-sm); border-top:1px dashed var(--color-divider); }
+
+.addform { border:1px solid var(--color-accent); border-radius:var(--radius-sm); padding:var(--space-4); margin-top:var(--space-3); }
+.addform .grid { display:grid; grid-template-columns:1fr 1fr 1.4fr 0.8fr; gap:var(--space-3); align-items:start; }
+.addform .row { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3); }
+
+.rollout { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; }
+.rollout label.field { width:calc(var(--space-8) * 4); }
+.alloc { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.tag { font:var(--text-sm); padding:0 var(--space-2); border-radius:var(--radius-sm); border:1px solid var(--color-divider); color:var(--color-text-muted); white-space:nowrap; }
+.tag.warn { color:var(--color-warning); border-color:var(--color-warning); }
+
+.notice { display:flex; gap:var(--space-3); align-items:flex-start; padding:var(--space-3) var(--space-4); border-radius:var(--radius-sm);
+  border:1px solid var(--color-divider); background:var(--color-surface); margin-bottom:var(--space-4); }
+.notice.success { border-color:var(--color-success); }
+.notice.error { border-color:var(--color-danger); }
+.notice.warn { border-color:var(--color-warning); }
+.notice .icon { font-weight:600; }
+.notice.success .icon { color:var(--color-success); }
+.notice.error .icon { color:var(--color-danger); }
+.notice.warn .icon { color:var(--color-warning); }
+.notice-actions { margin-top:var(--space-2); }
+
+.confirm { border:1px solid var(--color-danger); border-radius:var(--radius-md); padding:var(--space-4); margin-bottom:var(--space-4); }
+.confirm.neutral { border-color:var(--color-accent); }
+.confirm .row { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3); }
+
+.empty-rules { border:1px dashed var(--color-divider); border-radius:var(--radius-sm); padding:var(--space-6); text-align:center; }
+.skeleton div { height:12px; border-radius:var(--radius-sm); background:var(--color-surface); margin:var(--space-2) 0; }
+
+.state { display:none; }
+/* Fiecare stare arată blocurile marcate cu ea (class="state s-<stare>"); mai multe stări pot împărți un bloc */
+body[data-state="list"] .s-list, body[data-state="one"] .s-one, body[data-state="norules"] .s-norules,
+body[data-state="loading"] .s-loading, body[data-state="error"] .s-error, body[data-state="notfound"] .s-notfound,
+body[data-state="add"] .s-add, body[data-state="add-invalid"] .s-add-invalid, body[data-state="add-in"] .s-add-in,
+body[data-state="confirm-remove"] .s-confirm-remove, body[data-state="confirm-rollout"] .s-confirm-rollout,
+body[data-state="success"] .s-success, body[data-state="write-error"] .s-write-error,
+body[data-state="off"] .s-off, body[data-state="multi"] .s-multi { display:block; }
+
+/* Mobil */
+@media (max-width:767px) {
+  :root { --control-h:44px; }
+  header, main { padding-left:var(--space-4); padding-right:var(--space-4); }
+  ol.rules li { grid-template-columns:var(--space-6) 1fr; }
+  .rule-actions { grid-column:2; flex-wrap:wrap; }
+  .addform .grid { grid-template-columns:1fr; }
+  .rollout label.field { width:100%; }
+}
+</style>
+</head>
+<body data-state="list">
+
+<div class="mockbar" role="region" aria-label="Controale mock">
+  <strong>Mock DS-web2-flag-detail · approved (2026-12-03)</strong>
+  <label>Stare:
+    <select id="state">
+      <option value="list">Reguli multe, text lung (prod)</option>
+      <option value="one">O singură regulă</option>
+      <option value="norules">Fără reguli</option>
+      <option value="loading">Încărcare</option>
+      <option value="error">Eroare la încărcare</option>
+      <option value="notfound">Flag-ul nu există în acest mediu</option>
+      <option value="add">Adaugă o regulă (formular)</option>
+      <option value="add-in">Adaugă o regulă cu „este în listă”</option>
+      <option value="add-invalid">Formular cu erori</option>
+      <option value="confirm-remove">Confirmare ștergere în prod</option>
+      <option value="confirm-rollout">Confirmare rollout în prod</option>
+      <option value="success">Succes (după ștergere), cu anulare</option>
+      <option value="write-error">Eroare la salvare</option>
+      <option value="off">Flag oprit</option>
+      <option value="multi">Flag multivariat</option>
+    </select>
+  </label>
+  <label>Temă:
+    <select id="theme"><option value="light">light</option><option value="dark">dark</option></select>
+  </label>
+</div>
+
+<header>
+  <span class="brand">Flag-uri</span>
+  <nav aria-label="Principal">
+    <a href="#" aria-current="page">Flag-uri</a>
+    <a href="#">Experimente</a>
+    <a href="#">Jurnal de audit</a>
+  </nav>
+  <div class="account">
+    <span class="sm muted">admin</span>
+    <button class="btn" type="button">Ieși</button>
+  </div>
+</header>
+
+<main>
+  <a class="back" href="#">← Toate flag-urile</a>
+
+  <!-- Încărcare: păstrează așezarea finală -->
+  <div class="state s-loading" aria-busy="true" aria-label="Se încarcă flag-ul">
+    <div class="titlebar"><div class="skeleton"><div style="width:40%;height:24px"></div><div style="width:60%"></div></div></div>
+    <div class="card skeleton"><div style="width:30%"></div><div style="width:90%"></div><div style="width:85%"></div><div style="width:80%"></div></div>
+    <div class="card skeleton"><div style="width:20%"></div><div style="width:50%"></div></div>
+  </div>
+
+  <!-- Eroare la încărcare -->
+  <div class="state s-error">
+    <div class="titlebar"><h1><code>new-checkout</code></h1></div>
+    <div class="notice error" role="alert">
+      <span class="icon" aria-hidden="true">!</span>
+      <div><strong>Nu am putut încărca flag-ul.</strong> Serverul nu răspunde. Verifică conexiunea și încearcă din nou.
+        <div class="notice-actions"><button class="btn" type="button">Încearcă din nou</button></div></div>
+    </div>
+  </div>
+
+  <!-- Flag-ul nu are rând în mediul ales (sau cheia nu există) -->
+  <div class="state s-notfound">
+    <div class="titlebar"><h1><code>new-checkout</code></h1></div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Mediu">
+        <button type="button" aria-pressed="true">dev</button>
+        <button type="button" aria-pressed="false">prod</button>
+      </div>
+    </div>
+    <div class="card" style="text-align:center;padding:var(--space-8) var(--space-6)">
+      <h2>Flag-ul <code>new-checkout</code> nu există în dev</h2>
+      <p class="muted" style="margin-bottom:var(--space-4)">Fiecare mediu are flag-urile lui. Alege alt mediu sau întoarce-te la listă.</p>
+      <a class="btn" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Înapoi la flag-uri</a>
+    </div>
+  </div>
+
+  <!-- Ecranul cu datele (toate celelalte stări) -->
+  <div class="state s-list s-one s-norules s-add s-add-in s-add-invalid s-confirm-remove s-confirm-rollout s-success s-write-error s-off">
+    <div class="titlebar">
+      <h1><code>parking-spot-recommendation-based-on-previous-reservations</code></h1>
+      <div class="meta sm muted">
+        <span>Proiect: ParkingLot</span><span>boolean</span>
+        <span>Valoarea implicită: <code>false</code></span>
+        <span class="state s-list s-one s-norules s-add s-add-in s-add-invalid s-confirm-remove s-confirm-rollout s-success s-write-error">Pornit</span>
+        <span class="state s-off">Oprit</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Mediu">
+        <button type="button" aria-pressed="false">dev</button>
+        <button type="button" aria-pressed="true">prod</button>
+      </div>
+    </div>
+
+    <!-- Flag oprit: regulile și rollout-ul se pot edita, dar nu se aplică -->
+    <div class="state s-off">
+      <div class="notice warn" role="status">
+        <span class="icon" aria-hidden="true">⚠</span>
+        <div><strong>Flag-ul e oprit în prod.</strong> Toți utilizatorii primesc valoarea implicită (<code>false</code>). Regulile și rollout-ul de mai jos se aplică după ce îl pornești din lista flag-urilor.</div>
+      </div>
+    </div>
+
+    <!-- Succes, cu anulare (schimbarea inversă: în prod cere din nou confirmare) -->
+    <div class="state s-success">
+      <div class="notice success" role="status">
+        <span class="icon" aria-hidden="true">✓</span>
+        <div><strong>Regulă ștearsă.</strong> <code>parking-spot-recommendation-based-on-previous-reservations</code> are 2 reguli în prod, în configurația v48. Aplicațiile conectate o primesc în cel mult 15 s; celelalte, la următoarea încărcare.
+          <button class="btn" type="button" style="margin-left:var(--space-2)">Anulează</button></div>
+      </div>
+    </div>
+
+    <!-- Eroare la salvare: lista rămâne cea de dinainte -->
+    <div class="state s-write-error">
+      <div class="notice error" role="alert">
+        <span class="icon" aria-hidden="true">!</span>
+        <div><strong>Nu am putut șterge regula 3.</strong> Serverul nu a răspuns, deci regulile au rămas neschimbate în prod. Încearcă din nou.
+          <div class="notice-actions"><button class="btn" type="button">Încearcă din nou</button></div></div>
+      </div>
+    </div>
+
+    <!-- Confirmare în prod: ștergere -->
+    <div class="state s-confirm-remove">
+      <div class="confirm" role="alertdialog" aria-labelledby="cr-t" aria-describedby="cr-d">
+        <h2 id="cr-t">Ștergi regula 3 în prod?</h2>
+        <p id="cr-d">Utilizatorii cu <code>plan</code> egal cu <code>"premium"</code> nu mai primesc <code>true</code> din această regulă; trec la regulile următoare și la rollout. Schimbarea apare în jurnalul de audit și poate fi anulată.</p>
+        <div class="row">
+          <button class="btn btn-danger" type="button">Șterge regula</button>
+          <button class="btn" type="button">Renunță</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmare în prod: rollout -->
+    <div class="state s-confirm-rollout">
+      <div class="confirm neutral" role="alertdialog" aria-labelledby="co-t" aria-describedby="co-d">
+        <h2 id="co-t">Schimbi rollout-ul din 30% în 50% în prod?</h2>
+        <p id="co-d">Utilizatorii care nu se potrivesc cu nicio regulă: 50% primesc <code>true</code>. Cei deja incluși rămân incluși. Schimbarea apare în jurnalul de audit și poate fi anulată.</p>
+        <div class="row">
+          <button class="btn btn-primary" type="button">Salvează rollout-ul</button>
+          <button class="btn" type="button">Renunță</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regulile de targetare -->
+    <section class="card" aria-labelledby="rules-h">
+      <div class="card-head">
+        <div>
+          <h2 id="rules-h">Reguli de targetare</h2>
+          <p class="sm muted">Se verifică în ordine, de sus în jos: prima regulă potrivită decide valoarea. Configurația e publică, deci nu scrie date personale în reguli.</p>
+        </div>
+        <button class="btn btn-primary state s-list s-one s-norules s-confirm-remove s-confirm-rollout s-success s-write-error s-off" type="button">Adaugă o regulă</button>
+      </div>
+
+      <!-- Multe reguli, text lung -->
+      <ol class="rules state s-list s-add s-add-in s-add-invalid s-confirm-remove s-confirm-rollout s-write-error s-off" aria-label="Reguli, în ordinea evaluării">
+        <li>
+          <span class="num" aria-hidden="true">1</span>
+          <span class="rule-text"><code>email</code> <span class="op">se termină cu</span> <code>"@parkinglot-internal-testers.example"</code> → servește <code>true</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai sus" disabled>↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai jos">↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 1">Șterge</button>
+          </span>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">2</span>
+          <span class="rule-text"><code>country</code> <span class="op">este în listă</span> <code>"RO"</code>, <code>"MD"</code>, <code>"HU"</code>, <code>"BG"</code>, <code>"RS"</code>, <code>"UA"</code>, <code>"PL"</code>, <code>"SK"</code>, <code>"CZ"</code>, <code>"AT"</code> → servește <code>false</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 2 mai sus">↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 2 mai jos">↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 2">Șterge</button>
+          </span>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">3</span>
+          <span class="rule-text"><code>plan</code> <span class="op">este egal cu</span> <code>"premium"</code> → servește <code>true</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 3 mai sus">↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 3 mai jos" disabled>↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 3">Șterge</button>
+          </span>
+        </li>
+        <li class="fallthrough" style="display:block">Ceilalți utilizatori: rollout-ul de mai jos.</li>
+      </ol>
+
+      <!-- După ștergere: 2 reguli -->
+      <ol class="rules state s-success" aria-label="Reguli, în ordinea evaluării">
+        <li>
+          <span class="num" aria-hidden="true">1</span>
+          <span class="rule-text"><code>email</code> <span class="op">se termină cu</span> <code>"@parkinglot-internal-testers.example"</code> → servește <code>true</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai sus" disabled>↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai jos">↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 1">Șterge</button>
+          </span>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">2</span>
+          <span class="rule-text"><code>country</code> <span class="op">este în listă</span> <code>"RO"</code>, <code>"MD"</code>, <code>"HU"</code>, <code>"BG"</code>, <code>"RS"</code>, <code>"UA"</code>, <code>"PL"</code>, <code>"SK"</code>, <code>"CZ"</code>, <code>"AT"</code> → servește <code>false</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 2 mai sus">↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 2 mai jos" disabled>↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 2">Șterge</button>
+          </span>
+        </li>
+        <li class="fallthrough" style="display:block">Ceilalți utilizatori: rollout-ul de mai jos.</li>
+      </ol>
+
+      <!-- O singură regulă: săgețile sunt dezactivate -->
+      <ol class="rules state s-one" aria-label="Reguli, în ordinea evaluării">
+        <li>
+          <span class="num" aria-hidden="true">1</span>
+          <span class="rule-text"><code>plan</code> <span class="op">este egal cu</span> <code>"premium"</code> → servește <code>true</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai sus" disabled>↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai jos" disabled>↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 1">Șterge</button>
+          </span>
+        </li>
+        <li class="fallthrough" style="display:block">Ceilalți utilizatori: rollout-ul de mai jos.</li>
+      </ol>
+
+      <!-- Fără reguli -->
+      <div class="empty-rules state s-norules">
+        <p><strong>Nicio regulă de targetare.</strong></p>
+        <p class="sm muted">Toți utilizatorii trec prin rollout. Adaugă o regulă ca să servești o valoare anumitor utilizatori, după un atribut (de exemplu <code>plan</code> egal cu <code>"premium"</code>).</p>
+      </div>
+
+      <!-- Formularul: regula nouă se adaugă la final; se poate muta apoi -->
+      <form class="addform state s-add" aria-labelledby="add-h" onsubmit="return false">
+        <h2 id="add-h">Regulă nouă</h2>
+        <p class="sm muted" style="margin-bottom:var(--space-3)">Se adaugă la final, ca regula 4. O poți muta după aceea.</p>
+        <div class="grid">
+          <label class="field">Atribut<input type="text" value="email" autocomplete="off"><span class="hint">Numele din <code>identify(userId, attributes)</code></span></label>
+          <label class="field">Operator
+            <select><option>este egal cu</option><option>este în listă</option><option selected>se termină cu</option></select></label>
+          <label class="field">Valoare<input type="text" value="@firma.ro" autocomplete="off"><span class="hint">Text; majusculele contează</span></label>
+          <label class="field">Servește
+            <select><option selected>true</option><option>false</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Adaugă regula</button>
+          <button class="btn" type="button">Renunță</button>
+        </div>
+      </form>
+
+      <!-- Formularul cu „este în listă”: o valoare pe rând -->
+      <form class="addform state s-add-in" aria-labelledby="add-in-h" onsubmit="return false">
+        <h2 id="add-in-h">Regulă nouă</h2>
+        <p class="sm muted" style="margin-bottom:var(--space-3)">Se adaugă la final, ca regula 4. O poți muta după aceea.</p>
+        <div class="grid">
+          <label class="field">Atribut<input type="text" value="country" autocomplete="off"><span class="hint">Numele din <code>identify(userId, attributes)</code></span></label>
+          <label class="field">Operator
+            <select><option>este egal cu</option><option selected>este în listă</option><option>se termină cu</option></select></label>
+          <label class="field">Valori<textarea rows="3">RO
+MD
+HU</textarea><span class="hint">O valoare pe rând</span></label>
+          <label class="field">Servește
+            <select><option>true</option><option selected>false</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Adaugă regula</button>
+          <button class="btn" type="button">Renunță</button>
+        </div>
+      </form>
+
+      <!-- Formularul cu erori: verificat în pagină, înainte de cerere -->
+      <form class="addform state s-add-invalid" aria-labelledby="add-x-h" onsubmit="return false">
+        <h2 id="add-x-h">Regulă nouă</h2>
+        <p class="sm muted" style="margin-bottom:var(--space-3)">Se adaugă la final, ca regula 4. O poți muta după aceea.</p>
+        <div class="grid">
+          <label class="field">Atribut<input type="text" value="" aria-invalid="true" aria-describedby="e1" autocomplete="off"><span id="e1" class="field-error">Scrie numele atributului.</span></label>
+          <label class="field">Operator
+            <select><option>este egal cu</option><option>este în listă</option><option selected>se termină cu</option></select></label>
+          <label class="field">Valoare<input type="text" value="" aria-invalid="true" aria-describedby="e2" autocomplete="off"><span id="e2" class="field-error">Scrie sfârșitul căutat; o valoare goală s-ar potrivi cu orice text.</span></label>
+          <label class="field">Servește
+            <select><option selected>true</option><option>false</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Adaugă regula</button>
+          <button class="btn" type="button">Renunță</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Rollout (doar flag-uri boolean) -->
+    <section class="card" aria-labelledby="ro-h">
+      <h2 id="ro-h">Rollout</h2>
+      <p class="sm muted" style="margin-bottom:var(--space-3)">Pentru utilizatorii care nu se potrivesc cu nicio regulă. Creșterea rollout-ului îi păstrează pe cei deja incluși.</p>
+      <div class="rollout">
+        <label class="field">Procentul care primește <code>true</code>
+          <input type="number" min="0" max="100" step="1" value="30" inputmode="numeric"></label>
+        <button class="btn btn-primary" type="button">Salvează rollout-ul</button>
+      </div>
+      <p class="sm muted" style="margin-top:var(--space-2)">Restul (70%) primesc valoarea implicită, <code>false</code>.</p>
+    </section>
+
+    <p class="sm muted">prod · configurația v47</p>
+  </div>
+
+  <!-- Flag multivariat: reguli cu varianta servită, alocarea doar afișată -->
+  <div class="state s-multi">
+    <div class="titlebar">
+      <h1><code>reserve-button-color</code></h1>
+      <div class="meta sm muted">
+        <span>Proiect: ParkingLot</span><span>multivariat · 2 variante</span>
+        <span>Valoarea implicită: <code>"blue"</code></span><span>Pornit</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Mediu">
+        <button type="button" aria-pressed="false">dev</button>
+        <button type="button" aria-pressed="true">prod</button>
+      </div>
+    </div>
+    <section class="card" aria-labelledby="m-rules-h">
+      <div class="card-head">
+        <div>
+          <h2 id="m-rules-h">Reguli de targetare</h2>
+          <p class="sm muted">Se verifică în ordine, de sus în jos: prima regulă potrivită decide valoarea. Configurația e publică, deci nu scrie date personale în reguli.</p>
+        </div>
+        <button class="btn btn-primary" type="button">Adaugă o regulă</button>
+      </div>
+      <ol class="rules" aria-label="Reguli, în ordinea evaluării">
+        <li>
+          <span class="num" aria-hidden="true">1</span>
+          <span class="rule-text"><code>plan</code> <span class="op">este egal cu</span> <code>"staff"</code> → servește <code>"green"</code></span>
+          <span class="rule-actions">
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai sus" disabled>↑</button>
+            <button class="btn icon-btn" type="button" aria-label="Mută regula 1 mai jos" disabled>↓</button>
+            <button class="btn" type="button" aria-label="Șterge regula 1">Șterge</button>
+          </span>
+        </li>
+        <li class="fallthrough" style="display:block">Ceilalți utilizatori: alocarea pe variante de mai jos. Cei serviți de o regulă nu intră în rezultatele experimentului.</li>
+      </ol>
+      <form class="addform" aria-labelledby="m-add-h" onsubmit="return false">
+        <h2 id="m-add-h">Regulă nouă</h2>
+        <p class="sm muted" style="margin-bottom:var(--space-3)">Se adaugă la final, ca regula 2. O poți muta după aceea.</p>
+        <div class="grid">
+          <label class="field">Atribut<input type="text" value="" autocomplete="off"><span class="hint">Numele din <code>identify(userId, attributes)</code></span></label>
+          <label class="field">Operator
+            <select><option selected>este egal cu</option><option>este în listă</option><option>se termină cu</option></select></label>
+          <label class="field">Valoare<input type="text" value="" autocomplete="off"><span class="hint">Text; majusculele contează</span></label>
+          <label class="field">Servește
+            <select><option>"blue" (implicită)</option><option>"green"</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Adaugă regula</button>
+          <button class="btn" type="button">Renunță</button>
+        </div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="m-al-h">
+      <h2 id="m-al-h">Alocarea pe variante</h2>
+      <div class="alloc" style="margin-bottom:var(--space-2)"><span class="tag"><code>"blue"</code> 0–50</span><span class="tag"><code>"green"</code> 50–100</span></div>
+      <p class="sm muted">Alocarea unui flag multivariat nu se poate schimba încă din dashboard.</p>
+    </section>
+    <p class="sm muted">prod · configurația v47</p>
+  </div>
+</main>
+
+<script>
+document.getElementById('state').onchange = e => document.body.dataset.state = e.target.value;
+// Aplicația urmează tema sistemului, fără buton. Selectorul e doar pentru comparare în mock.
+const themeSel = document.getElementById('theme');
+themeSel.value = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+themeSel.onchange = e => document.documentElement.dataset.theme = e.target.value;
+document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.onclick = () =>
+  seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b))));
+</script>
+</body>
+</html>

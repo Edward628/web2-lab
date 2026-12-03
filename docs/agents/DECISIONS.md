@@ -26,6 +26,8 @@
 - D-020 · Scrierile configurației: o tranzacție cu versiunea și auditul; citirile `REPEATABLE READ`
 - D-021 · Statistica rezultatelor: controlul e valoarea implicită; p cu SE comun, IC Wald, eșantion minim clasic
 - D-022 · Flag-urile stale și cele 100% într-o direcție: 30 de zile, calculate pe server
+- D-023 · O regulă nouă se adaugă la finalul listei
+- D-024 · Regulile se scriu ca listă întreagă; ultima scriere câștigă
 
 ---
 
@@ -52,7 +54,7 @@
 - **Why:** studentul știe JavaScript; SDK-ul trebuie să fie în JavaScript (fișa); serverele
   rulează în Docker (Lab Setup); bugetul de 15–20 h nu lasă loc pentru framework-uri noi.
 - **Evidence:** interviu și aprobare de la user, 2026-11-18; răspunde la Q-001.
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## D-003 · Configurația SDK: JSON versionat, SSE cu fallback la polling, cache local
 - **Status:** approved
@@ -84,7 +86,7 @@
   hash-ul trebuie să ruleze sincron și identic în browser și în Node.
 - **Evidence:** user, 2026-11-18; Q-011, Q-013, Q-014, Q-021. Formula și bucket-ul întreg: plan „bucketing determinist”, aprobat 2026-11-18.
   `endsWith` (fișa: „email se termină cu…”): user, plan „Targeting rule operator endsWith”, 2026-12-02.
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## D-005 · Evenimente: un batch cu expuneri, conversii și numărul de evaluări
 - **Status:** approved
@@ -123,7 +125,7 @@
   „Make the SDK packable with npm pack”, 2026-11-27 (Q-043). Versiunea `0.2.0` (operatorul
   `endsWith`): user, plan „Targeting rule operator endsWith”, 2026-12-02. Versiunea `0.3.0`
   (`onUpdate`): user, plan „Flag changes reach the apps in under 2 s (push on write, P1 live)”, 2026-12-02.
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## D-008 · Autentificarea adminului: parolă din variabilă de mediu, cookie de sesiune
 - **Status:** approved
@@ -133,7 +135,7 @@
 - **Why:** un singur rol (README → „Simplificat față de fișă”); cel mai puțin de construit
   pentru un dashboard pus online.
 - **Evidence:** user, 2026-11-18; Q-018.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## D-010 · Versiunea configurației: un întreg per mediu
 - **Status:** approved
@@ -144,7 +146,7 @@
 - **Why:** D-003 cere `ETag = version`; o coloană pe mediu e cel mai puțin de construit și
   de testat, fără istoric al configurației (README → „Simplificat față de fișă”).
 - **Evidence:** user, plan „Server: docker-compose, schema și GET /sdk/config”, 2026-11-25.
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-03
 
 ## D-013 · P1 așteaptă configurația cel mult 5 s, apoi urmează actualizările; cererea configurației din SDK expiră la 10 s
 - **Status:** approved
@@ -182,7 +184,7 @@
   și job-urile one-off sunt plătite, deci seed-ul rulează local.
 - **Evidence:** user, plan „Host the server and P1 (Render + Neon)”, 2026-11-26 (auto-deploy oprit,
   regiunea, health check-ul, seed-ul rulat de user); C-004, C-005.
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-03
 
 ## D-015 · P1: SDK-ul din sursă; cheia din `p1/config.js` local sau din `P1_SDK_KEY` pe server; track doar la rezervare validă
 - **Status:** approved
@@ -215,7 +217,7 @@
 - **Evidence:** user, 2026-11-26: primul deploy făcut, experimentul pornit la 08:05, evenimentele de
   test șterse în Neon înainte de start; user, 2026-11-26: fără ștergeri sau modificări în
   `exposures`, `conversions`, `ingested_events` până la final, `SELECT` permis.
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## D-017 · CI: GitHub Actions rulează testele SDK, P1, dashboard și server; fără deploy
 - **Status:** approved
@@ -229,7 +231,7 @@
 - **Evidence:** user, plan „CI with GitHub Actions”, 2026-11-26 (trigger-ele: push pe `main` și PR);
   user, plan „README.md describes the finished project”, 2026-11-27 (testele dashboard-ului, deja în
   `test.yml`, intră în regulă).
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## D-018 · API-ul SDK-ului: D-011 plus actualizări live (SSE, polling), cache local și starea `stale`
 - **Status:** approved
@@ -280,7 +282,7 @@
 - **Evidence:** user, plan „Admin API, dashboard login and the flags screen”, 2026-11-26 (în memorie,
   8 h; D-019 aprobat); user, review-ul de securitate al PR-ului #20, 2026-11-26 (parola de cel puțin
   12 caractere).
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## D-020 · Scrierile configurației: o tranzacție cu versiunea și auditul; citirile `REPEATABLE READ`
 - **Status:** approved
@@ -294,7 +296,7 @@
   (D-003, C-002); jurnalul de audit e cerut de D-004 și de README.
 - **Evidence:** user, plan „Admin API, dashboard login and the flags screen”, 2026-11-26 (Q-028
   confirmat explicit, D-020 aprobat).
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-03
 
 ## D-021 · Statistica rezultatelor: controlul e valoarea implicită; p cu SE comun, IC Wald, eșantion minim clasic
 - **Status:** approved
@@ -334,4 +336,21 @@
 - **Evidence:** user, plan „Stale and 100%-într-o-direcție badges in the flags list”, 2026-11-27 (30 de
   zile, data din audit, fără rând → fără badge, „toți primesc o valoare”, neevaluat = stale, cele două
   presupuneri și textele noi confirmate; D-022 aprobat). Răspunde la Q-024.
-- **Confirmed:** 2026-12-01
+- **Confirmed:** 2026-12-03
+
+## D-023 · O regulă nouă se adaugă la finalul listei
+- **Status:** approved
+- **Rule:** Pe DS-web2-flag-detail, o regulă de targetare nouă se adaugă ultima în listă (deci se
+  evaluează ultima, D-004); adminul o mută apoi cu ↑ / ↓. Nu există alegerea poziției în formular.
+- **Why:** cel mai puțin de construit; mutarea există oricum pentru reordonare.
+- **Evidence:** user, plan „DS-web2-flag-detail”, 2026-12-03 (presupunere confirmată, înregistrată ca D-).
+- **Confirmed:** 2026-12-03
+
+## D-024 · Regulile se scriu ca listă întreagă; ultima scriere câștigă
+- **Status:** approved
+- **Rule:** PATCH `{rules}` (C-007) înlocuiește toată lista de reguli a flag-ului în acel mediu; nu are
+  o precondiție de versiune (fără `409`). Două tab-uri deschise: lista trimisă ultima rămâne, chiar dacă
+  pierde o schimbare făcută între timp în celălalt tab.
+- **Why:** un singur admin (D-008); o singură cale de scriere, un singur rând de audit per schimbare.
+- **Evidence:** user, plan „DS-web2-flag-detail”, 2026-12-03 (presupunere confirmată, înregistrată ca D-).
+- **Confirmed:** 2026-12-03
