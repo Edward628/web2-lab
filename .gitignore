@@ -13,3 +13,6 @@ p1/config.js
 
 # SDK tarballs from npm pack (D-007)
 *.tgz
+
+# Editor backups of .env (e.g. nano writes .env.save)
+.env.save*
