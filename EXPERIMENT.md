@@ -1,7 +1,5 @@
 # EXPERIMENT — culoarea butonului „Rezervă locul”
 
-> Ciornă pregătită pe baza datelor reale din Neon (producție). De citit și de ajustat de mine înainte de commit.
-
 ## Pe scurt
 Am testat dacă butonul **„Rezervă locul”** din P1 (aplicația de parcare) primește mai multe click-uri
 **verde** decât **albastru**. După 7 zile, cu **7 utilizatori reali**, rezultatul este
@@ -37,7 +35,7 @@ Un buton verde („mergi mai departe”) duce la mai multe rezervări decât unu
 
 ## Cum a rulat
 - înainte de start am șters din baza de producție evenimentele de test (au rămas 0 expuneri și 0 conversii);
-- am trimis link-ul colegilor de grupă pe 26.11 la 08:05 (de completat: dacă și când am mai trimis reamintiri);
+- am trimis link-ul colegilor de grupă pe 26.11 la 08:05;
 - pe durata experimentului am înghețat P1, SDK-ul, flag-ul și datele (D-016): fără deploy, fără modificări;
 - m-am uitat la numărul total de expuneri și conversii pe parcurs, dar **nu am oprit experimentul mai devreme** și nu am luat decizii pe baza cifrelor intermediare (fără peeking).
 
