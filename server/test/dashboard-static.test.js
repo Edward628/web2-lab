@@ -54,9 +54,12 @@ test('the start page links P1 and the dashboard, each with its hint, and uses th
   assert.doesNotMatch(html, /<script/, 'a static page, no scripts');
 });
 
-test('the login, experiment and audit pages, the stylesheet and the scripts are served with their content types and headers', async () => {
+test('the login, experiment, audit and flag detail pages, the stylesheet and the scripts are served with their content types and headers', async () => {
   for (const [path, file, type] of [
     ['/dashboard/login.html', 'dashboard/login.html', /^text\/html/],
+    ['/dashboard/flag.html', 'dashboard/flag.html', /^text\/html/],
+    ['/dashboard/src/flag-detail.js', 'dashboard/src/flag-detail.js', /^text\/javascript/],
+    ['/dashboard/src/rules.js', 'dashboard/src/rules.js', /^text\/javascript/],
     ['/dashboard/experiment.html', 'dashboard/experiment.html', /^text\/html/],
     ['/dashboard/audit.html', 'dashboard/audit.html', /^text\/html/],
     ['/dashboard/styles.css', 'dashboard/styles.css', /^text\/css/],
