@@ -104,11 +104,14 @@ function badgesFor(flag) {
   return texts.length === 0 ? null : el('div', { class: 'tags' }, ...texts.map((t) => el('span', { class: 'tag warn' }, t)));
 }
 
+// The flag detail screen (DS-web2-flag-detail), in the environment on screen.
+const detailUrl = (key) => `flag.html?key=${encodeURIComponent(key)}&env=${encodeURIComponent(env)}`;
+
 function showList(version, busyKey = null) {
   if (flags.length === 0) return showEmpty();
   const rows = flags.map((flag) =>
     el('tr', {},
-      el('td', {}, el('div', { class: 'flagname' }, el('code', {}, flag.key)), badgesFor(flag)),
+      el('td', {}, el('div', { class: 'flagname' }, el('a', { href: detailUrl(flag.key) }, el('code', {}, flag.key))), badgesFor(flag)),
       el('td', { 'data-label': 'Tip' }, typeLabel(flag)),
       el('td', { 'data-label': 'Targetare' }, targetingSummary(flag)),
       el('td', { 'data-label': 'Stare' }, switchFor(flag, flag.key === busyKey)),

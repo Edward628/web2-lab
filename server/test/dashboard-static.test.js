@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createApp } from '../src/app.js';
 
 // The dashboard served from the server's origin (D-007, D-014): a fixed list of files
-// (the four pages, the start page at /, the stylesheet, src/), never its tests or package.json. The pages
+// (the five pages, the start page at /, the stylesheet, src/), never its tests or package.json. The pages
 // themselves are public; the data behind them needs a session (C-007). No database.
 let app;
 before(async () => {

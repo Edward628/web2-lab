@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detaliul flag-ului · Flag-uri</title>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/flag-detail.js"></script>
+</head>
+<body>
+<!-- DS-web2-flag-detail (approved 2026-12-03): the targeting rules of one flag (add, remove,
+     reorder) and the rollout of a boolean flag, in one environment (C-007). Opened from a row
+     of DS-web2-flags: flag.html?key=<flag_key>&env=<dev|prod>. -->
+<header>
+  <span class="brand">Flag-uri</span>
+  <nav aria-label="Principal">
+    <a href="./" aria-current="page">Flag-uri</a>
+    <a href="experiment.html">Experimente</a>
+    <a href="audit.html">Jurnal de audit</a>
+  </nav>
+  <div class="account">
+    <span class="sm muted">admin</span>
+    <button id="logout" class="btn" type="button">Ieși</button>
+  </div>
+</header>
+
+<main class="detail">
+  <a id="back" class="back" href="./">← Toate flag-urile</a>
+  <div class="titlebar">
+    <div>
+      <h1 id="title"></h1>
+      <div id="meta" class="meta sm muted"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Mediu">
+      <button type="button" data-env="dev" aria-pressed="false">dev</button>
+      <button type="button" data-env="prod" aria-pressed="true">prod</button>
+    </div>
+  </div>
+
+  <div id="notice"></div>
+  <div id="confirm"></div>
+  <div id="content"></div>
+  <p id="footer" class="sm muted" hidden></p>
+</main>
+</body>
+</html>

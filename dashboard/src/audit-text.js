@@ -7,6 +7,7 @@ const ACTIONS = {
   enable: { kind: 'on', icon: '●', text: 'Pornit' },
   disable: { kind: 'off', icon: '■', text: 'Oprit (kill switch)' },
   rollout: { kind: '', icon: '%', text: 'Rollout' },
+  rules: { kind: '', icon: '≡', text: 'Reguli de targetare' },
 };
 
 // An unknown action (none exists today) shows as stored.
@@ -20,7 +21,7 @@ function rolloutOf(variants) {
 }
 
 // One side of "before → after": {enabled} → Pornit / Oprit; {variants} → N% or the custom
-// ranges as JSON; anything else → the stored JSON.
+// ranges as JSON; {rules} → the rule count; anything else → the stored JSON.
 export function stateParts(action, value) {
   const json = { code: JSON.stringify(value) };
   if ((action === 'enable' || action === 'disable') && typeof value?.enabled === 'boolean') {
@@ -30,6 +31,7 @@ export function stateParts(action, value) {
     const n = rolloutOf(value.variants);
     return n === null ? ['intervale personalizate ', { code: JSON.stringify(value.variants) }] : [`${n}%`];
   }
+  if (action === 'rules' && Array.isArray(value?.rules)) return [countRo(value.rules.length, 'regulă', 'reguli')];
   return [json];
 }
 
