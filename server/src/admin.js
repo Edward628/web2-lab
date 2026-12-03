@@ -1,7 +1,7 @@
 // The admin API (C-007): login with the one admin password (D-008), an in-memory
 // session (D-019), the flag list of an environment, the switch (the kill switch, D-004),
-// rollout on boolean flags, the experiment results and the audit log. Every real change is one transaction with the
-// config_version bump (D-010) and an audit row (D-020). No CORS: the dashboard is
+// rollout on boolean flags, the targeting rules of one flag, the experiment results and the audit log. Every real
+// change is one transaction with the config_version bump (D-010) and an audit row (D-020). No CORS: the dashboard is
 // served from this origin; writes must be application/json, so a cross-site form
 // cannot send them.
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
@@ -21,6 +21,10 @@ const MAX_SERIAL = 2147483647; // the largest audit_log id (serial)
 const MAX_FAILURES = 10;
 const FAILURE_WINDOW_MS = 60 * 1000;
 export const MIN_PASSWORD_LENGTH = 12;
+// The limits of a rule list (C-007): rules per flag, characters per text, values in an `in` rule.
+const MAX_RULES = 20;
+const MAX_TEXT = 256;
+const MAX_VALUES = 100;
 
 // → "scrypt:<salt hex>:<hash hex>", the ADMIN_PASSWORD_HASH format (no $, which
 // Docker Compose would interpolate). Used by `npm run hash-password`.
@@ -142,15 +146,54 @@ function flagView(row) {
   };
 }
 
-// → { enabled } or { rollout }, or null when the body is not exactly one of them.
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Text only (C-007): a string of at most 256 characters, without NUL (PostgreSQL cannot store it).
+const isText = (v) => typeof v === 'string' && v.length <= MAX_TEXT && !v.includes('\u0000');
+
+const hasExactly = (object, keys) => {
+  const own = Object.keys(object);
+  return own.length === keys.length && keys.every((k) => Object.hasOwn(object, k));
+};
+
+// The shape of one rule (C-001, C-007); `serve` is checked against the flag in updateFlag.
+function isValidRule(rule) {
+  if (!isPlainObject(rule) || !isText(rule.attribute) || rule.attribute === '') return false;
+  switch (rule.operator) {
+    case 'equals':
+      return hasExactly(rule, ['attribute', 'operator', 'value', 'serve']) && isText(rule.value);
+    case 'endsWith': // "" would match every string (C-001)
+      return hasExactly(rule, ['attribute', 'operator', 'value', 'serve']) && isText(rule.value) && rule.value !== '';
+    case 'in':
+      return (
+        hasExactly(rule, ['attribute', 'operator', 'values', 'serve']) &&
+        Array.isArray(rule.values) &&
+        rule.values.length >= 1 &&
+        rule.values.length <= MAX_VALUES &&
+        rule.values.every(isText)
+      );
+    default:
+      return false;
+  }
+}
+
+// → { enabled }, { rollout } or { rules }, or null when the body is not exactly one of them.
 function parseChange(body) {
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) return null;
+  if (!isPlainObject(body)) return null;
   const keys = Object.keys(body);
   if (keys.length !== 1) return null;
   if (keys[0] === 'enabled' && typeof body.enabled === 'boolean') return { enabled: body.enabled };
-  const { rollout } = body;
+  const { rollout, rules } = body;
   if (keys[0] === 'rollout' && Number.isInteger(rollout) && rollout >= 0 && rollout <= 100) return { rollout };
+  if (keys[0] === 'rules' && Array.isArray(rules) && rules.length <= MAX_RULES && rules.every(isValidRule)) return { rules };
   return null;
+}
+
+// A rule serves true or false on a boolean flag, and the default or a variant value on a
+// multivariate one (C-007).
+function canServe(row, value) {
+  if (row.type === 'boolean') return typeof value === 'boolean';
+  return [row.default, ...row.variants.map((v) => v.value)].some((known) => isDeepStrictEqual(known, value));
 }
 
 // The open project (lowest id, Q-040) and its environment of that name, or null.
@@ -172,6 +215,33 @@ const FLAG_COLUMNS = `f.id, f.key, f.type, fe.enabled, fe."default", fe.rules, f
 const LAST_CHANGE = `LEFT JOIN LATERAL (SELECT max(a.at) AS at FROM audit_log a
   WHERE a.flag_id = fe.flag_id AND a.environment_id = fe.environment_id) lc ON true`;
 
+// The flag row of one key in one environment, or null; `lock` takes the row lock for a write (D-020).
+async function flagRow(db, environmentId, key, lock = false) {
+  const r = await db.query(
+    `SELECT ${FLAG_COLUMNS} FROM flag_environments fe JOIN flags f ON f.id = fe.flag_id ${LAST_CHANGE}
+      WHERE fe.environment_id = $1 AND f.key = $2${lock ? ' FOR UPDATE OF fe' : ''}`,
+    [environmentId, key],
+  );
+  return r.rows[0] ?? null;
+}
+
+// One flag with its rules (C-007), from one snapshot, or null when there is no such
+// environment or flag row.
+async function readFlag(pool, envName, key) {
+  return readSnapshot(pool, async (db) => {
+    const env = await openEnvironment(db, envName);
+    if (env === null) return null;
+    const row = await flagRow(db, env.id, key);
+    if (row === null) return null;
+    return {
+      project: { id: env.project_id, name: env.project_name },
+      environment: envName,
+      version: env.config_version,
+      flag: { ...flagView(row), rules: row.rules },
+    };
+  });
+}
+
 async function listFlags(pool, envName) {
   return readSnapshot(pool, async (db) => {
     const env = await openEnvironment(db, envName);
@@ -190,26 +260,27 @@ async function listFlags(pool, envName) {
   });
 }
 
-// → { flag, version, environmentId, changed }, 'not-found', or 'rollout-not-boolean'.
+// → { flag, version, environmentId, changed }, 'not-found', 'rollout-not-boolean' or 'cannot-serve'.
 // One transaction (D-020): the flag row is locked, so concurrent changes to it apply one
 // after the other. `changed` = the version was raised.
 async function updateFlag(pool, envName, key, change) {
   return transaction(pool, async (db) => {
     const env = await openEnvironment(db, envName);
     if (env === null) return 'not-found';
-    const r = await db.query(
-      `SELECT ${FLAG_COLUMNS} FROM flag_environments fe JOIN flags f ON f.id = fe.flag_id ${LAST_CHANGE}
-        WHERE fe.environment_id = $1 AND f.key = $2 FOR UPDATE OF fe`,
-      [env.id, key],
-    );
-    if (r.rowCount === 0) return 'not-found';
-    const row = r.rows[0];
+    const row = await flagRow(db, env.id, key, true);
+    if (row === null) return 'not-found';
 
     let action, before, after;
     if ('enabled' in change) {
       action = change.enabled ? 'enable' : 'disable';
       before = { enabled: row.enabled };
       after = { enabled: change.enabled };
+    } else if ('rules' in change) {
+      // The whole list, in order (D-024): add, remove and reorder each send it.
+      if (!change.rules.every((rule) => canServe(row, rule.serve))) return 'cannot-serve';
+      action = 'rules';
+      before = { rules: row.rules };
+      after = { rules: change.rules };
     } else {
       if (row.type !== 'boolean') return 'rollout-not-boolean';
       action = 'rollout';
@@ -225,8 +296,8 @@ async function updateFlag(pool, envName, key, change) {
       return { flag: flagView(row), version: v.rows[0].config_version, environmentId: env.id, changed: false };
     }
     await db.query(
-      `UPDATE flag_environments SET enabled = $3, variants = $4 WHERE flag_id = $1 AND environment_id = $2`,
-      [row.id, env.id, updated.enabled, JSON.stringify(updated.variants)],
+      `UPDATE flag_environments SET enabled = $3, variants = $4, rules = $5 WHERE flag_id = $1 AND environment_id = $2`,
+      [row.id, env.id, updated.enabled, JSON.stringify(updated.variants), JSON.stringify(updated.rules)],
     );
     const v = await db.query(
       'UPDATE environments SET config_version = config_version + 1 WHERE id = $1 RETURNING config_version',
@@ -302,6 +373,23 @@ export function adminRoutes(app, { pool, adminPasswordHash, streams }) {
     res.json(result);
   });
 
+  // One flag with its targeting rules (C-007, DS-web2-flag-detail).
+  app.get('/admin/flags/:key', requireAdmin, async (req, res) => {
+    const env = environmentName(req);
+    if (env === null) return res.status(400).end();
+    // A key with a NUL cannot be stored, so it is unknown without a query.
+    if (req.params.key.includes('\u0000')) return res.status(404).end();
+    let result;
+    try {
+      result = await readFlag(pool, env, req.params.key);
+    } catch (err) {
+      console.error('GET /admin/flags/:key: database error', err);
+      return res.status(500).end();
+    }
+    if (result === null) return res.status(404).end();
+    res.json(result);
+  });
+
   // The experiment results of one environment (D-001, D-021), from one snapshot.
   app.get('/admin/experiments', requireAdmin, async (req, res) => {
     const env = environmentName(req);
@@ -368,7 +456,7 @@ export function adminRoutes(app, { pool, adminPasswordHash, streams }) {
       return res.status(500).end();
     }
     if (result === 'not-found') return res.status(404).end();
-    if (result === 'rollout-not-boolean') return res.status(400).end();
+    if (result === 'rollout-not-boolean' || result === 'cannot-serve') return res.status(400).end();
     // Committed: a connected SDK that refreshes now reads the new version (C-006, D-020).
     if (result.changed) streams.notify(result.environmentId, result.version);
     res.json({ flag: result.flag, version: result.version });

@@ -30,7 +30,8 @@ server/src/app.js    createApp({ pool, p1SdkKey, adminPasswordHash }): GET/OPTIO
 server/src/config.js buildConfig(pool, sdkKey) → C-001 object | null (experiment: true on experiment flags); one REPEATABLE READ snapshot (D-020)
 server/src/admin.js  hashPassword, parseHash; adminRoutes(app, …): login / logout (in-memory session, 8 h, cookie ff_admin, D-019;
                      one scrypt at a time, 10 failures a minute then 429, Q-038), any other /admin path 401 / 404,
-                     GET /admin/flags?env=, PATCH /admin/flags/:key?env= {enabled} | {rollout}: one transaction, config_version + 1, audit_log row (D-020)
+                     GET /admin/flags?env=, GET /admin/flags/:key?env= (one flag with its rules),
+                     PATCH /admin/flags/:key?env= {enabled} | {rollout} | {rules} (the whole list, D-024): one transaction, config_version + 1, audit_log row (D-020)
                      GET /admin/experiments?env=: results per experiment from one snapshot
                      GET /admin/audit?env=[&flag=][&before=]: audit_log newest first, 50 a page, id cursor
 server/src/experiments.js experimentResults(db, environmentId): exposed / converted per variant, each variant vs the control (the default, D-021)
