@@ -89,6 +89,39 @@ Mod de lucru: pentru fiecare bucată, `/plan` → citesc planul și dau verdicte
 - README-ul a scos la iveală că SDK-ul nu se putea împacheta și că lipsea detecția flag-urilor stale; le-am făcut pe amândouă;
 - am ales numele `web2-lab-sdk`, versiunea 0.1.0 și să rămână privat pe npm.
 
+## 2026-11-30 · Site-ul demo pentru un coleg (fără PR de cod)
+**Am cerut:** un link la tot site-ul pentru un coleg, înainte de încheierea experimentului.
+**Ce am făcut:**
+- nu am făcut deploy pe producție, ca să nu stric experimentul (D-016); am creat un al doilea serviciu pe Render (`web2-lab-demo`) cu o bază separată pe Neon (branch-ul `demo`, copie a producției);
+- prima dată login-ul dădea 503: pusesem hash-ul fără prefixul `scrypt:`; l-am corectat;
+- am verificat de două ori că demo-ul folosește baza `demo`, nu pe cea a experimentului; agentul a confirmat că producția a rămas neatinsă.
+
+## 2026-12-01 · Flag-uri demo în seed (PR #33, #34)
+**Ce am făcut:**
+- am observat că dashboard-ul avea un singur flag; am ales să adaug 3 flag-uri demo prin seed, nu un ecran de creare (mai rapid);
+- am ales ca `dark-mode` să fie oprit cu rollout 100%, ca la pornire să ajungă la toți;
+- am rulat seed-ul doar pe baza `demo`; pe producție abia după experiment;
+- am notat în registru serviciul demo și problema cu ETag-ul modificat de proxy-ul Render (Q-044).
+
+## 2026-12-02 · Cerințe „must” rămase: „email se termină cu” și actualizarea în sub 2 s (PR #35, #36)
+**Am cerut:** un checklist cu ce am și ce nu am din fișă, cu estimări.
+**Ce am făcut:**
+- am aflat că două cerințe lipseau: operatorul „se termină cu” și actualizarea în sub 2 secunde din Definition of Done (era până la 15 s, iar P1 doar la reîncărcare);
+- la „se termină cu” am acceptat comparația sensibilă la majuscule și am cerut versiunea SDK 0.2.0;
+- la actualizarea live am aprobat ca P1 să recoloreze butonul fără reîncărcare și am cerut să fie notată limita pentru experimentele viitoare (conversia se numără la prima culoare văzută);
+- am verificat local: butonul s-a schimbat singur în ~29 ms; testul automat măsoară 11 ms;
+- am observat că nano lăsase copii `.env.save` cu parole în folder; le-am șters și am cerut ca git să le ignore.
+
+## 2026-12-03 · Încheierea experimentului și deploy-ul final (PR #37)
+**Ce am făcut:**
+- după 08:05 am citit rezultatul doar cu `SELECT`, limitat la fereastra de 7 zile: blue 3 din 6, green 1 din 1;
+- verdictul: „nu e semnificativ încă” (p ≈ 0,35, eșantion minim 294 per variantă); am scris `EXPERIMENT.md` cu limitările (eșantion mic, împărțirea 6:1, intervalul Wald la eșantioane mici);
+- am generat o parolă de admin nouă pentru producție și am pus doar hash-ul pe Render;
+- Manual Deploy pe producție și pe demo; am rulat seed-ul pe producție;
+- am testat online: am oprit și pornit flag-ul din dashboard, iar P1 s-a schimbat fără refresh, deci actualizarea live trece și prin proxy-ul Render;
+- am verificat în dashboard-ul de producție că rezultatele coincid cu `EXPERIMENT.md`.
+**Ce am învățat:** de ce un rezultat „nu e semnificativ” e cinstit și corect la un eșantion mic, și de ce nu se opresc experimentele mai devreme.
+
 ---
 
 ## Ce am învățat despre lucrul cu agentul
