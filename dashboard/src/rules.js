@@ -138,7 +138,7 @@ export function confirmCopy(change, flag, env) {
 }
 
 const SUCCESS = { add: 'Regulă adăugată.', remove: 'Regulă ștearsă.', move: 'Regulă mutată.', undo: 'Schimbare anulată.', rollout: 'Rollout salvat.' };
-const DELIVERY = 'Aplicațiile conectate o primesc în cel mult 15 s; celelalte, la următoarea încărcare.';
+const DELIVERY = 'Aplicațiile conectate o primesc în câteva secunde; celelalte, la următoarea încărcare.';
 
 export function successCopy(change, flag, env, version) {
   const what = change.kind === 'rollout' ? `rollout ${change.to}%` : countRo(change.rules.length, 'regulă', 'reguli');

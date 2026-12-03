@@ -265,12 +265,11 @@ function rolloutCard() {
 // Draws the flag from the state; `focus` = the id (or data-focus) to focus after, or a list:
 // the first one that is enabled.
 function render({ focus = null } = {}) {
-  $('content').replaceChildren(
-    flag.enabled ? null : el('div', { class: 'notice warn', role: 'status' },
-      el('span', { class: 'icon', 'aria-hidden': 'true' }, '⚠'),
-      el('div', {}, el('strong', {}, `Flag-ul e oprit în ${env}.`), ' ', ...parts(offNoticeParts(flag)))),
-    rulesCard(),
-    rolloutCard());
+  // replaceChildren would write a null as the text "null", so the off notice is left out instead.
+  const off = flag.enabled ? [] : [el('div', { class: 'notice warn', role: 'status' },
+    el('span', { class: 'icon', 'aria-hidden': 'true' }, '⚠'),
+    el('div', {}, el('strong', {}, `Flag-ul e oprit în ${env}.`), ' ', ...parts(offNoticeParts(flag))))];
+  $('content').replaceChildren(...off, rulesCard(), rolloutCard());
   $('footer').textContent = footerText(env, version);
   $('footer').hidden = false;
   for (const name of focus === null ? [] : [focus].flat()) {

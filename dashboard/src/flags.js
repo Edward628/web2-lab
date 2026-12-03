@@ -62,7 +62,7 @@ export function successCopy(flag, env, version) {
     title: `Flag ${state}.`,
     body: [
       { code: flag.key },
-      ` e ${state} în ${env}, în configurația v${version}. Aplicațiile conectate o primesc în cel mult 15 s; celelalte, la următoarea încărcare.`,
+      ` e ${state} în ${env}, în configurația v${version}. Aplicațiile conectate o primesc în câteva secunde; celelalte, la următoarea încărcare.`,
     ],
   };
 }
