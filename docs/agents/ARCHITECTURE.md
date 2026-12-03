@@ -24,7 +24,7 @@ sdk/src/bucket.js    murmur3_32, bucket(flagKey, userId) → 0..99, isInRollout
 
 server/src/index.js  reads DATABASE_URL, PORT, P1_SDK_KEY, ADMIN_PASSWORD_HASH; migrate(); listen
 server/src/app.js    createApp({ pool, p1SdkKey, adminPasswordHash }): GET/OPTIONS /sdk/config (C-002), GET /sdk/stream (C-006), POST/OPTIONS /sdk/events (C-003), CORS;
-                     /admin/* (C-007, no CORS); the dashboard at /dashboard/ (fixed list: index.html, login.html, experiment.html, audit.html, styles.css, src/; same headers as P1);
+                     /admin/* (C-007, no CORS); the dashboard at /dashboard/ (fixed list: index.html, login.html, experiment.html, audit.html, flag.html, styles.css, src/; same headers as P1);
                      P1 at /p1/ (fixed list: index.html, styles.css, /p1/src, /sdk/src), /p1/config.js from p1SdkKey or 404 (D-014, D-015);
                      P1 responses: nosniff, X-Frame-Options DENY, CSP frame-ancestors 'none'; no X-Powered-By
 server/src/config.js buildConfig(pool, sdkKey) → C-001 object | null (experiment: true on experiment flags); one REPEATABLE READ snapshot (D-020)
@@ -53,9 +53,11 @@ p1/config.example.js sdkKey + baseUrl template; the real p1/config.js is gitigno
 
 dashboard/index.html DS-web2-flags: environment switch (opens on prod), list, switch with confirmation in prod both ways, undo, Ieși
 dashboard/login.html DS-web2-login: one password field; states for 401, 429, 503, network error, ?expired=1
-dashboard/src/api.js createApi({ fetch, onUnauthorized }): login / logout / listFlags / setEnabled on C-007; 10 s timeout
+dashboard/flag.html  DS-web2-flag-detail (?key=&env=): rules (add at the end, remove, move ↑ / ↓; each sends the whole list) and the rollout of a boolean flag; every prod change confirmed; undo
+dashboard/src/api.js createApi({ fetch, onUnauthorized }): login / logout / listFlags / getFlag / setEnabled / setRules / setRollout / … on C-007; 10 s timeout
+dashboard/src/rules.js copy, the rule list (add / remove / move) and the add form checks of DS-web2-flag-detail, pure
 dashboard/src/flags.js copy and summaries (plurals, targeting, confirm / success / error text), pure
-dashboard/src/app.js, login.js  the pages: DOM nodes and textContent only; a 401 goes to login.html (?expired=1 after the first load)
+dashboard/src/app.js, login.js, flag-detail.js  the pages: DOM nodes and textContent only; a 401 goes to login.html (?expired=1 after the first load)
 ```
 
 ## Parts
@@ -63,7 +65,7 @@ dashboard/src/app.js, login.js  the pages: DOM nodes and textContent only; a 401
 |---|---|---|---|
 | SDK | `sdk/` | browser SDK: bucketing (D-004) and local evaluation (C-001, D-011) on a configuration passed to `init`, loaded from the `localStorage` cache, or fetched by `refresh()` with ETag (C-002, D-003); invalid configurations are rejected. `connect()` keeps it current over SSE (C-006), or by polling every 30 s after 3 failures (D-018); `onUpdate` listeners run after each new configuration; `status()` reports `stale`. Exposures, conversions and evaluation counts are batched to `POST /sdk/events` (C-003), one request at a time. ES modules, no dependencies; tests in `sdk/test` | `server/` via C-002, C-003, C-006 |
 | P1 | `p1/` | the parking page (DS-web2-parking): static HTML + ES modules, imports the SDK from `../sdk/src` (D-015), no backend of its own (D-006). Reservation and anonymous user id in `localStorage`. Without a config (`p1/config.js` locally, or `P1_SDK_KEY` on the server) it shows the control and logs to the console. It calls `connect()` and repaints the button after each configuration update (D-013). Tests in `p1/test` (pure modules; the page itself is checked by hand) | `server/` via the SDK (C-002, C-003, C-006) |
-| Dashboard | `dashboard/` | the admin screens DS-web2-login, DS-web2-flags, DS-web2-experiment and DS-web2-audit: static HTML + ES modules served by the server from a fixed list at `/dashboard/`; lists an environment's flags and flips the switch (the kill switch, confirmation in prod), shows each experiment's results (D-001, D-021) and the audit log, filterable by flag, through the admin API. Tests in `dashboard/test` (pure modules; the pages are checked by hand) | `server/` via C-007 |
+| Dashboard | `dashboard/` | the admin screens DS-web2-login, DS-web2-flags, DS-web2-flag-detail, DS-web2-experiment and DS-web2-audit: static HTML + ES modules served by the server from a fixed list at `/dashboard/`; lists an environment's flags and flips the switch (the kill switch, confirmation in prod), edits a flag's targeting rules and rollout, shows each experiment's results (D-001, D-021) and the audit log, filterable by flag, through the admin API. Tests in `dashboard/test` (pure modules; the pages are checked by hand) | `server/` via C-007 |
 | Server | `server/` | Express API: `GET /sdk/config` builds the key's environment configuration from PostgreSQL, checks it with the SDK's `isValidConfig` (imported from `../sdk/src`), serves it with `ETag: "<version>"` / 304 and CORS. `GET /sdk/stream` sends the environment's `config_version` on connect, at once after an admin write raised it, and every 15 s while streams are open (C-006). `POST /sdk/events` stores exposures, conversions (only after a stored exposure) and `last_evaluated_at`, idempotent by event id (C-003, D-005). `/admin/*` (C-007): one admin with an in-memory session (D-019) lists an environment's flags and changes the switch or a boolean rollout; each change bumps `config_version` and writes `audit_log` in one transaction (D-020). It also returns each experiment's results: users exposed and converted per variant, and each variant against the control with the 95% CI, p-value and minimum sample (D-001, D-021). And it reads the audit log, newest first, 50 a page with an id cursor, filterable by flag. Schema applied at start. Tests in `server/test` against a real `web2_test` database | PostgreSQL; SDK via C-002 |
 
 ## Data flow

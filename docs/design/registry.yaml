@@ -15,13 +15,13 @@ designs:
     kind: screen
     name: Lista flag-urilor
     app: dashboard
-    status: implemented   # dashboard/index.html + src/app.js, 2026-11-26; mock re-confirmed 2026-11-18 and 2026-11-26. stale and 100% badges built 2026-11-27 (D-022; texts "neevaluat niciodată" and "100% oprit" confirmed). Not built yet (hidden): create, search, filter, descriptions, tags, results, archive, other nav links
+    status: implemented   # dashboard/index.html + src/app.js, 2026-11-26; mock re-confirmed 2026-11-18 and 2026-11-26. stale and 100% badges built 2026-11-27 (D-022; texts "neevaluat niciodată" and "100% oprit" confirmed). flag name links to DS-web2-flag-detail 2026-12-03. Not built yet (hidden): create, search, filter, descriptions, tags, results, archive, other nav links
     mock: docs/design/mocks/DS-web2-flags.html
   - id: DS-web2-flag-detail
     kind: screen
     name: Detaliul unui flag
     app: dashboard
-    status: approved   # mock confirmed 2026-12-03 (rules: add, remove, reorder; rollout of a boolean flag; every prod change confirmed, undo)
+    status: implemented   # dashboard/flag.html + src/flag-detail.js, src/rules.js, 2026-12-03; mock confirmed the same day (rules: add at the end, remove, reorder; rollout of a boolean flag; every prod change confirmed, undo). Not checked in a browser by an agent (Q-003)
     mock: docs/design/mocks/DS-web2-flag-detail.html
   - id: DS-web2-experiment
     kind: screen
@@ -33,7 +33,7 @@ designs:
     kind: screen
     name: Jurnal de audit
     app: dashboard
-    status: implemented   # dashboard/audit.html + src/audit.js, src/audit-text.js, 2026-11-27; mock confirmed 2026-11-27 (subtitle: "făcută de admin (singurul rol)"; nav link "Jurnal de audit" on the other dashboard screens too). Times always in Europe/Bucharest
+    status: implemented   # dashboard/audit.html + src/audit.js, src/audit-text.js, 2026-11-27; mock confirmed 2026-11-27 (subtitle: "făcută de admin (singurul rol)"; nav link "Jurnal de audit" on the other dashboard screens too). Times always in Europe/Bucharest. Action "Reguli de targetare" (before → after as the rule count) confirmed 2026-12-03
     mock: docs/design/mocks/DS-web2-audit.html
   - id: DS-web2-settings
     kind: screen

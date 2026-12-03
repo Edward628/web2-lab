@@ -154,6 +154,55 @@ test('setEnabled: 401 calls onUnauthorized; 404, 500 and network errors are erro
   }
 });
 
+test('getFlag gets /admin/flags/<encoded key>?env=… and returns the data (DS-web2-flag-detail)', async () => {
+  const data = { project: { id: 1, name: 'ParkingLot' }, environment: 'prod', version: 3, flag: { key: 'a b/c', rules: [] } };
+  const t = api(status(200, data));
+  assert.deepEqual(await t.api.getFlag('a b/c', 'prod'), { ok: true, data });
+  assert.equal(t.calls[0].url, '/admin/flags/a%20b%2Fc?env=prod');
+  assert.equal(t.calls[0].method, 'GET');
+  assert.equal(t.calls[0].credentials, 'same-origin');
+  assert.ok(t.calls[0].signal instanceof AbortSignal);
+});
+
+test('getFlag: 404 is not-found (the flag has no row in that environment); 401 calls onUnauthorized; the rest are errors', async () => {
+  assert.deepEqual(await api(status(404)).api.getFlag('k', 'dev'), { ok: false, error: 'not-found' });
+  const t = api(status(401));
+  assert.deepEqual(await t.api.getFlag('k', 'dev'), { ok: false, error: 'unauthorized' });
+  assert.equal(t.unauthorized.length, 1);
+  for (const answer of [status(500), status(400), offline]) {
+    const u = api(answer);
+    assert.deepEqual(await u.api.getFlag('k', 'dev'), { ok: false, error: 'error' });
+    assert.equal(u.unauthorized.length, 0);
+  }
+});
+
+test('setRules patches the encoded key with {rules} (the whole list, D-024); setRollout with {rollout}', async () => {
+  const data = { flag: { key: 'a b/c', ruleCount: 1 }, version: 9 };
+  const rules = [{ attribute: 'plan', operator: 'equals', value: 'premium', serve: true }];
+  const t = api(status(200, data));
+  assert.deepEqual(await t.api.setRules('a b/c', 'dev', rules), { ok: true, data });
+  assert.deepEqual(await t.api.setRollout('a b/c', 'prod', 40), { ok: true, data });
+  const [first, second] = t.calls;
+  assert.equal(first.url, '/admin/flags/a%20b%2Fc?env=dev');
+  assert.equal(first.method, 'PATCH');
+  assert.equal(first.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(first.body), { rules });
+  assert.equal(second.url, '/admin/flags/a%20b%2Fc?env=prod');
+  assert.equal(second.method, 'PATCH');
+  assert.deepEqual(JSON.parse(second.body), { rollout: 40 });
+});
+
+test('setRules and setRollout: 401 calls onUnauthorized; 400, 404, 500 and network errors are errors', async () => {
+  const t = api(status(401));
+  assert.deepEqual(await t.api.setRules('k', 'dev', []), { ok: false, error: 'unauthorized' });
+  assert.deepEqual(await t.api.setRollout('k', 'dev', 5), { ok: false, error: 'unauthorized' });
+  assert.equal(t.unauthorized.length, 2);
+  for (const answer of [status(400), status(404), status(500), offline]) {
+    assert.deepEqual(await api(answer).api.setRules('k', 'dev', []), { ok: false, error: 'error' });
+    assert.deepEqual(await api(answer).api.setRollout('k', 'dev', 5), { ok: false, error: 'error' });
+  }
+});
+
 test('logout posts /admin/logout and reports whether the server ended the session', async () => {
   const t = api(status(204));
   assert.equal(await t.api.logout(), true);

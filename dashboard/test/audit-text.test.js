@@ -20,6 +20,7 @@ test('actions: an icon and a word, so color never carries the meaning alone', ()
   assert.deepEqual(actionLabel('enable'), { kind: 'on', icon: '●', text: 'Pornit' });
   assert.deepEqual(actionLabel('disable'), { kind: 'off', icon: '■', text: 'Oprit (kill switch)' });
   assert.deepEqual(actionLabel('rollout'), { kind: '', icon: '%', text: 'Rollout' });
+  assert.deepEqual(actionLabel('rules'), { kind: '', icon: '≡', text: 'Reguli de targetare' });
   assert.deepEqual(actionLabel('variants'), { kind: '', icon: '', text: 'variants' }, 'an unknown action shows as stored');
 });
 
@@ -119,4 +120,13 @@ test('footer at the end, filtered by a flag', () => {
 test('empty titles: the environment, or the chosen flag in it', () => {
   assert.equal(text(emptyTitleParts('prod', null)), 'Nicio schimbare în prod');
   assert.equal(text(emptyTitleParts('prod', 'search-v2')), 'Nicio schimbare pentru `search-v2` în prod');
+});
+
+test('before / after of a rules change: the rule count (confirmed: "Reguli de targetare · 1 regulă → 2 reguli")', () => {
+  const rule = { attribute: 'plan', operator: 'equals', value: 'premium', serve: true };
+  assert.equal(text(stateParts('rules', { rules: [] })), '0 reguli');
+  assert.equal(text(stateParts('rules', { rules: [rule] })), '1 regulă');
+  assert.equal(text(stateParts('rules', { rules: [rule, rule] })), '2 reguli');
+  assert.equal(text(stateParts('rules', { rules: Array(20).fill(rule) })), '20 de reguli');
+  assert.equal(text(stateParts('rules', { enabled: true })), '`{"enabled":true}`', 'another shape shows as stored');
 });

@@ -1,5 +1,5 @@
 /* The admin dashboard: DS-web2-login, DS-web2-flags, DS-web2-experiment (approved 2026-11-26),
-   DS-web2-audit and the start page DS-web2-home (approved 2026-11-27).
+   DS-web2-audit and the start page DS-web2-home (approved 2026-11-27), DS-web2-flag-detail (approved 2026-12-03).
    Tokens: docs/design/DESIGN.md, exactly; no value outside them. Theme follows the
    system (prefers-color-scheme), no switch. */
 :root {
@@ -152,6 +152,51 @@ select.input { font:inherit; min-height:var(--control-h); max-width:100%; paddin
 .more p { margin:0; }
 .more .notice { flex:1 1 100%; margin-bottom:0; }
 .empty h2 code { font:inherit; font-family:var(--font-mono); overflow-wrap:anywhere; }
+/* Flag detail (DS-web2-flag-detail): the rules, the add form, the rollout. */
+.flagname a { color:var(--color-text); text-decoration:none; }
+.flagname a:hover { color:var(--color-accent); text-decoration:underline; }
+.detail .back { display:inline-flex; align-items:center; min-height:var(--control-h); color:var(--color-accent); text-decoration:none; margin-bottom:var(--space-2); }
+.detail .back:hover { text-decoration:underline; }
+.detail h1 { overflow-wrap:anywhere; }
+.detail h1 code { font:var(--text-xl); font-family:var(--font-mono); }
+.detail code { overflow-wrap:anywhere; }
+.meta { display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-3); margin-top:var(--space-1); }
+.panel { padding:var(--space-4); margin-bottom:var(--space-4); overflow:visible; }
+.panel h2 { margin:0 0 var(--space-1); }
+.panel p, .detail .notice p { margin:0; }
+.card-head { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-start; justify-content:space-between; margin-bottom:var(--space-3); }
+.panel .section-lead { margin-bottom:var(--space-3); }
+ol.rules { list-style:none; margin:0; padding:0; border:1px solid var(--color-divider); border-radius:var(--radius-sm); }
+ol.rules li { display:grid; grid-template-columns:var(--space-8) 1fr auto; gap:var(--space-3); align-items:center;
+  padding:var(--space-2) var(--space-3); border-top:1px solid var(--color-divider); }
+ol.rules li:first-child { border-top:0; }
+ol.rules li.fallthrough { display:block; color:var(--color-text-muted); font:var(--text-sm); border-top:1px dashed var(--color-divider); }
+.num { font-weight:600; color:var(--color-text-muted); text-align:right; }
+.rule-text { overflow-wrap:anywhere; min-width:0; }
+.op { color:var(--color-text-muted); }
+.rule-actions { display:flex; gap:var(--space-1); }
+.icon-btn { min-width:var(--control-h); padding:var(--space-1) var(--space-2); }
+.empty-rules { border:1px dashed var(--color-divider); border-radius:var(--radius-sm); padding:var(--space-6); text-align:center; }
+.addform { border:1px solid var(--color-accent); border-radius:var(--radius-sm); padding:var(--space-4); margin-top:var(--space-3); }
+.panel .addform .form-lead { margin-bottom:var(--space-3); }
+.addform .grid { display:grid; grid-template-columns:1fr 1fr 1.4fr 0.8fr; gap:var(--space-3); align-items:start; }
+.addform .row { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3); }
+.panel .addform > .field-error { margin:0 0 var(--space-3); }
+.form-field { display:flex; flex-direction:column; gap:var(--space-1); font:var(--text-sm); font-weight:600; min-width:0; }
+.form-field .hint, .form-field .field-error { font-weight:400; margin:0; }
+.detail input[type="text"], .detail input[type="number"], .detail select, .detail textarea { font:var(--text-base); width:100%; min-height:var(--control-h);
+  padding:var(--space-1) var(--space-3); color:var(--color-text); background:var(--color-bg);
+  border:1px solid var(--color-border); border-radius:var(--radius-sm); }
+.detail textarea { min-height:calc(var(--control-h) * 2); resize:vertical; font:var(--text-sm); font-family:var(--font-mono); }
+.detail [aria-invalid="true"] { border-color:var(--color-danger); }
+.rollout { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; }
+.rollout .form-field { width:calc(var(--space-8) * 7); }
+.panel .rollout-rest { margin-top:var(--space-2); }
+.alloc { margin:var(--space-1) 0 var(--space-2); }
+.confirm.neutral { border-color:var(--color-accent); }
+.link-btn { display:inline-flex; align-items:center; text-decoration:none; }
+.detail .skeleton .bone { height:12px; }
+
 /* Login (DS-web2-login): a narrow card, 12 × space-8 = 384 px. */
 .login { max-width:calc(var(--space-8) * 12); padding-top:var(--space-8); }
 .login .card { padding:var(--space-6); }
@@ -193,4 +238,8 @@ select.input { font:inherit; min-height:var(--control-h); max-width:100%; paddin
   .audit tr:first-child { border-top:0; }
   .audit td { padding:var(--space-1) var(--space-3); }
   .filter, select.input { width:100%; }
+  ol.rules li { grid-template-columns:var(--space-6) 1fr; }
+  .rule-actions { grid-column:2; flex-wrap:wrap; }
+  .addform .grid { grid-template-columns:1fr; }
+  .rollout .form-field { width:100%; }
 }

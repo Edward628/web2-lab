@@ -24,13 +24,15 @@ export function createApi({ fetch = globalThis.fetch.bind(globalThis), onUnautho
     }
   }
 
-  // → { ok: true, data } on 200, else { ok: false, error: 'unauthorized' | 'error' }.
-  async function data(method, url, body) {
+  // → { ok: true, data } on 200, else { ok: false, error: 'unauthorized' | 'not-found' | 'error' };
+  // 'not-found' only when the caller asks for it (one flag, DS-web2-flag-detail).
+  async function data(method, url, body, { notFound = false } = {}) {
     const res = await request(method, url, body);
     if (res?.status === 401) {
       onUnauthorized();
       return { ok: false, error: 'unauthorized' };
     }
+    if (notFound && res?.status === 404) return { ok: false, error: 'not-found' };
     if (res?.status !== 200) return { ok: false, error: 'error' };
     try {
       return { ok: true, data: await res.json() };
@@ -38,6 +40,8 @@ export function createApi({ fetch = globalThis.fetch.bind(globalThis), onUnautho
       return { ok: false, error: 'error' };
     }
   }
+
+  const flagUrl = (key, env) => `/admin/flags/${encodeURIComponent(key)}?env=${encodeURIComponent(env)}`;
 
   const LOGIN_OUTCOMES = { 204: 'ok', 401: 'wrong', 429: 'limited', 503: 'unconfigured' };
 
@@ -60,7 +64,11 @@ export function createApi({ fetch = globalThis.fetch.bind(globalThis), onUnautho
       if (before !== null) url += `&before=${encodeURIComponent(before)}`;
       return data('GET', url);
     },
-    setEnabled: (key, env, enabled) =>
-      data('PATCH', `/admin/flags/${encodeURIComponent(key)}?env=${encodeURIComponent(env)}`, { enabled }),
+    setEnabled: (key, env, enabled) => data('PATCH', flagUrl(key, env), { enabled }),
+    // One flag with its rules; 404 = no row in that environment (C-007).
+    getFlag: (key, env) => data('GET', flagUrl(key, env), undefined, { notFound: true }),
+    // The whole rule list, in order (D-024).
+    setRules: (key, env, rules) => data('PATCH', flagUrl(key, env), { rules }),
+    setRollout: (key, env, rollout) => data('PATCH', flagUrl(key, env), { rollout }),
   };
 }
