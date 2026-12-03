@@ -37,7 +37,7 @@
 - Q-024 · După câte zile e semnalat un flag „100% într-o direcție”? · _answered_
 - Q-025 · Cerința de 25 de commit-uri pe 8 zile vine din fișă?
 - Q-028 · Cum citește serverul versiunea și flag-urile unui mediu consistent, când există scrieri? · _answered_
-- Q-029 · Ce are voie să conțină configurația publică, și cât de aleatoare sunt cheile SDK?
+- Q-029 · Ce are voie să conțină configurația publică, și cât de aleatoare sunt cheile SDK? · _answered_
 - Q-030 · Câte evenimente ține SDK-ul în coadă cât e offline, și ce aruncă la coada plină?
 - Q-031 · Cum evită ingestia blocarea pe rândurile `flag_environments` la 1.000 de evenimente/s?
 - Q-032 · Acceptăm deadlock-urile între batch-uri care scriu aceleași chei în ordini diferite?
@@ -82,7 +82,7 @@
 - **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## Q-004 · How are the labs laid out in the repo (one folder per lab, one shared app, …)?
 - **Status:** answered
@@ -366,7 +366,7 @@
 - **Confirmed:** 2026-11-26
 
 ## Q-029 · Ce are voie să conțină configurația publică, și cât de aleatoare sunt cheile SDK?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** editorul de reguli; generarea cheilor SDK în API-ul de administrare
 - **Who answers:** the user
 - **Proposed answer:** cheia SDK e publică (C-002), deci oricine vede tot ce e în regulile unui
@@ -375,8 +375,11 @@
   fi ghicite (`404` vs `200` arată dacă o cheie există).
 - **Answer:** partial, 2026-11-25 (user): cheile SDK au 128 de biți aleatori (32 de cifre hex),
   începând cu seed-ul ParkingLot. Încă deschis: ce au voie să conțină regulile.
-- **Recorded as:**
-- **Confirmed:** 2026-12-01
+  2026-12-03 (user, plan „DS-web2-flag-detail”): regulile nu conțin date personale; ecranul
+  DS-web2-flag-detail o spune („Configurația e publică, deci nu scrie date personale în reguli.”).
+  Serverul nu o poate verifica.
+- **Recorded as:** C-007 (regulile); DS-web2-flag-detail
+- **Confirmed:** 2026-12-03
 
 ## Q-030 · Câte evenimente ține SDK-ul în coadă cât e offline, și ce aruncă la coada plină?
 - **Status:** open
@@ -527,7 +530,7 @@
 - **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## Q-040 · Ce proiect deschide dashboard-ul până există ecranul „Proiect și medii”?
 - **Status:** open
@@ -537,7 +540,7 @@
   presupunere acceptată de user în planul API-ului de administrare, 2026-11-26.
 - **Answer:**
 - **Recorded as:**
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## Q-041 · Ce serviciu Cloudflare trebuie integrat, și de ce?
 - **Status:** open

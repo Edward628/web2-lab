@@ -278,3 +278,31 @@ test('a PATCH that changes nothing, or fails, sends nothing', async (t) => {
   t.mock.timers.tick(15000);
   assert.equal(await pending, version(7)); // the tick's, still 7
 });
+
+test('a PATCH {rules} that changes the list sends the new version at once (C-007, DS-web2-flag-detail)', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const app = await startAdmin(t);
+  const s = await openStream(app.baseUrl, 'key-a-dev');
+  t.after(s.close);
+  assert.equal(await s.next(), version(7));
+  const res = await app.patch('new-checkout', 'dev', { rules: [] });
+  assert.equal(res.status, 200);
+  assert.equal(await within(s.next()), version(8));
+});
+
+test('a PATCH {rules} that changes nothing, or is invalid, sends nothing', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const app = await startAdmin(t);
+  const s = await openStream(app.baseUrl, 'key-a-dev');
+  t.after(s.close);
+  assert.equal(await s.next(), version(7));
+  const same = [{ attribute: 'country', operator: 'in', values: ['RO', 'MD'], serve: true }];
+  assert.equal((await app.patch('new-checkout', 'dev', { rules: same })).status, 200); // already so
+  assert.equal((await app.patch('new-checkout', 'dev', { rules: [{ attribute: 'a', operator: 'contains', value: 'x', serve: true }] })).status, 400);
+  let early = false;
+  const pending = s.next().then((m) => ((early = true), m));
+  await settle();
+  assert.equal(early, false);
+  t.mock.timers.tick(15000);
+  assert.equal(await pending, version(7)); // the tick's, still 7
+});

@@ -177,7 +177,7 @@ test('any other /admin path or method gets 401 without a session and 404 with on
   const requests = [
     ['GET', '/admin'],
     ['GET', '/admin/x'],
-    ['GET', '/admin/flags/new-checkout?env=dev'],
+    ['GET', '/admin/flags/new-checkout/x?env=dev'], // GET /admin/flags/<key> exists since DS-web2-flag-detail (C-007)
     ['DELETE', '/admin/flags/new-checkout?env=dev'],
     ['POST', '/admin/flags?env=dev'],
     ['PUT', '/admin/flags/new-checkout?env=dev'],

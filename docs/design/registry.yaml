@@ -21,8 +21,8 @@ designs:
     kind: screen
     name: Detaliul unui flag
     app: dashboard
-    status: draft
-    mock: none
+    status: approved   # mock confirmed 2026-12-03 (rules: add, remove, reorder; rollout of a boolean flag; every prod change confirmed, undo)
+    mock: docs/design/mocks/DS-web2-flag-detail.html
   - id: DS-web2-experiment
     kind: screen
     name: Rezultatele experimentului

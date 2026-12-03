@@ -13,7 +13,7 @@
 - C-002 · Endpoint-ul configurației pentru SDK · provided
 - C-003 · Endpoint-ul de evenimente pentru SDK · provided
 - C-006 · Stream-ul de versiuni pentru SDK (SSE) · provided
-- C-007 · API-ul de administrare (sesiune, lista flag-urilor, comutator, rollout, rezultatele experimentelor, jurnalul de audit) · provided
+- C-007 · API-ul de administrare (sesiune, lista flag-urilor, un flag, comutator, rollout, reguli, rezultatele experimentelor, jurnalul de audit) · provided
 - C-004 · Render (web service gratuit) · external
 - C-005 · Neon (PostgreSQL gratuit) · external
 
@@ -60,7 +60,7 @@
   plan „SDK: configurația de la server cu ETag și validare”, 2026-11-25; user, plan „Event
   ingest, SDK exposures, track and batching, ParkingLot seed”, 2026-11-25 (`experiment`); user,
   plan „Targeting rule operator endsWith”, 2026-12-02 (`endsWith` și validarea lui).
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ### C-002 · Endpoint-ul configurației pentru SDK
 - **Status:** approved
@@ -148,9 +148,9 @@
   open SSE streams”, 2026-11-27 (200 în total, `503` fără corp, ordinea 400 → 404/500 → 503); user,
   plan „Flag changes reach the apps in under 2 s (push on write, P1 live)”, 2026-12-02 (mesajul imediat
   după scriere, o singură instanță, tick-ul de 15 s rămâne rezervă).
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
-### C-007 · API-ul de administrare (sesiune, lista flag-urilor, comutator, rollout, rezultatele experimentelor, jurnalul de audit)
+### C-007 · API-ul de administrare (sesiune, lista flag-urilor, un flag, comutator, rollout, reguli, rezultatele experimentelor, jurnalul de audit)
 - **Status:** approved
 - **Interface:** Fără CORS. Sesiunea: cookie-ul `ff_admin` (D-019). Toate răspunsurile de eroare
   sunt fără corp.
@@ -172,13 +172,26 @@
     niciodată); `stale` = boolean; `oneDirection` = `{value, since}` (valoarea primită de toți și data, ISO 8601,
     a celui mai nou rând de audit) sau `null` (D-022). `env` lipsă sau alt mediu → `400`; niciun
     proiect sau mediu → `404`.
+  - `GET /admin/flags/<flag_key>?env=dev|prod` → `200 {project: {id, name}, environment, version, flag}`,
+    `flag` = elementul din listă plus `rules` (array-ul salvat, în ordinea evaluării, C-001). `env` lipsă
+    sau alt mediu → `400`; niciun proiect sau mediu, flag fără rând în acel mediu, cheie necunoscută (sau
+    cu NUL) → `404`; eroare de bază de date → `500`. Doar citire, dintr-un singur snapshot (D-020).
   - `PATCH /admin/flags/<flag_key>?env=dev|prod`, `Content-Type: application/json`, corpul exact unul
-    dintre `{"enabled": <boolean>}` și `{"rollout": <întreg 0–100>}` → `200 {flag, version}` (`flag`
-    ca în listă, `version` = versiunea curentă a mediului). Rollout N pune
-    `variants = [{value: true, from: 0, to: N}]` (C-001) și nu atinge `default` sau `enabled`. Alt
-    `Content-Type` → `415`; alt corp, `env` greșit sau rollout pe un flag multivariat → `400`; flag
-    fără rând în acel mediu → `404`; eroare de bază de date → `500`, nimic schimbat. Scrierea urmează
-    D-020 (versiune nouă și rând de audit doar la o schimbare reală).
+    dintre `{"enabled": <boolean>}`, `{"rollout": <întreg 0–100>}` și `{"rules": [<regulă>, …]}` →
+    `200 {flag, version}` (`flag` ca în listă, fără `rules`; `version` = versiunea curentă a mediului).
+    Rollout N pune `variants = [{value: true, from: 0, to: N}]` (C-001) și nu atinge `default` sau
+    `enabled`. `rules` înlocuiește toată lista, în ordinea dată (adăugarea, ștergerea și mutarea unei
+    reguli sunt fiecare un PATCH cu lista nouă, D-024) și nu atinge restul flag-ului. Cel mult 20 de
+    reguli; fiecare regulă are exact cheile `{attribute, operator, value, serve}` (`equals`, `endsWith`)
+    sau `{attribute, operator, values, serve}` (`in`); `attribute`, `value` și fiecare element din
+    `values` sunt string-uri de cel mult 256 de caractere, fără NUL; `attribute` nevid; `value` la
+    `endsWith` nevid; `values` un array nevid de cel mult 100 de elemente. `serve`: la un flag boolean
+    `true` sau `false`; la un flag multivariat valoarea implicită sau valoarea unei variante (egalitate
+    JSON). Regulile nu conțin date personale (Q-029; serverul nu poate verifica). Alt `Content-Type` →
+    `415`; alt corp, `env` greșit, rollout pe un flag multivariat sau o regulă invalidă → `400`, nimic
+    schimbat; flag fără rând în acel mediu → `404`; eroare de bază de date → `500`, nimic schimbat.
+    Scrierea urmează D-020 (versiune nouă și rând de audit doar la o schimbare reală) și C-006 (versiunea
+    nouă trimisă imediat stream-urilor mediului).
   - `GET /admin/experiments?env=dev|prod` → `200`
     `{project: {id, name}, environment, experiments: [{flagKey, metric, baseline, mde, minSample, control,
     variants: [{value, exposed, converted, rate}], comparisons: [{variant, difference, ci: {low, high},
@@ -194,8 +207,8 @@
   - `GET /admin/audit?env=dev|prod[&flag=<flag_key>][&before=<id>]` → `200`
     `{project: {id, name}, environment, entries: [{id, at, flagKey, action, before, after, configVersion}], nextBefore}`:
     rândurile din `audit_log` ale mediului proiectului deschis (Q-040), cele mai noi primele (după `id`,
-    descrescător), cel mult 50. `at` = ISO 8601 în UTC; `action` ∈ `enable` | `disable` | `rollout`;
-    `before` / `after` = obiectele salvate (`{enabled}` sau `{variants}`), neschimbate. `nextBefore` = id-ul
+    descrescător), cel mult 50. `at` = ISO 8601 în UTC; `action` ∈ `enable` | `disable` | `rollout` | `rules`;
+    `before` / `after` = obiectele salvate (`{enabled}`, `{variants}` sau `{rules}`), neschimbate. `nextBefore` = id-ul
     de dat ca `before` pentru pagina următoare (mai veche), `null` când nu mai sunt rânduri mai vechi.
     `flag` păstrează doar rândurile acelui flag; o cheie necunoscută (sau cu NUL) → `200` fără intrări.
     `env` lipsă sau alt mediu, `before` care nu e un întreg 1…2147483647, `flag` gol, sau un parametru dat
@@ -211,8 +224,10 @@
   PR-ului #20, 2026-11-26 (limita de login cu `429` aprobată; `401` pe orice altă rută `/admin`); user, plan
   „Experiment results”, 2026-11-26 (`GET /admin/experiments` aprobat); user, plan „Audit log screen”,
   2026-11-27 (`GET /admin/audit` aprobat: cursor `before`, 50 fix, filtrul `flag` pe server); user, plan „Stale and
-  100%-într-o-direcție badges in the flags list”, 2026-11-27 (`lastEvaluatedAt`, `stale`, `oneDirection` aprobate, D-022).
-- **Confirmed:** 2026-12-01
+  100%-într-o-direcție badges in the flags list”, 2026-11-27 (`lastEvaluatedAt`, `stale`, `oneDirection` aprobate, D-022); user,
+  plan „DS-web2-flag-detail”, 2026-12-03 (`GET /admin/flags/<key>`, PATCH `{rules}`, acțiunea `rules`, doar text în
+  valori, `serve` la multivariat, limitele 20 / 256 / 100, fără date personale: PROPOSAL aprobat).
+- **Confirmed:** 2026-12-03
 
 ## Consumed
 None yet.

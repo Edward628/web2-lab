@@ -13,7 +13,7 @@ export function createPool(connectionString) {
   return pool;
 }
 
-// schema.sql only uses IF NOT EXISTS, so this is safe on every start.
+// schema.sql only uses IF NOT EXISTS (or checks first), so this is safe on every start.
 export async function migrate(pool) {
   await pool.query(await readFile(schemaUrl, 'utf8'));
 }

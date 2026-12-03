@@ -28,7 +28,7 @@
   eroare, succes, confirmare) și un selector light / dark. Stările sunt blocuri `.state`
   afișate după `body[data-state]`; tokens-urile sunt variabile CSS din `DESIGN.md`.
 - **Example:** `docs/design/mocks/DS-web2-flags.html`
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-002 · Vectorii de referință vin dintr-o implementare independentă, nu din codul testat
 - **Status:** candidate
@@ -47,7 +47,7 @@
   test nou pică cu „not implemented”, cele vechi trec), apoi stub-urile se șterg înainte de
   commit-ul `test(...)`.
 - **Example:** commit `e74e46c` (`sdk/test/evaluate.test.js`, `sdk/test/client.test.js`)
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-004 · Testele serverului rulează pe un PostgreSQL real, într-o bază `*_test`
 - **Status:** candidate
@@ -58,7 +58,7 @@
   fixe. Fișierele rulează unul câte unul (`--test-concurrency=1`). Aplicația primește pool-ul
   prin `createApp({ pool })` și ascultă pe un port aleator.
 - **Example:** `server/test/helpers.js`, `server/test/sdk-config.test.js`
-- **Confirmed:** 2026-12-02
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-005 · Testele SDK-ului cu timp și rețea: `fetch` înlocuit și timere simulate
 - **Status:** candidate
@@ -91,7 +91,7 @@
   `listen().close()` închide întâi conexiunile deschise. Testul cap la cap folosește
   `EventSource` din Node (`--experimental-eventsource` în `npm test`).
 - **Example:** `sdk/test/live.test.js`, `server/test/sdk-stream.test.js`
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-008 · Textele și rezumatele UI în module pure testate; DOM-ul se construiește din noduri, nu din HTML
 - **Status:** candidate
@@ -102,7 +102,7 @@
   și `textContent`, niciodată din string-uri HTML, deci o cheie de flag nu poate injecta markup.
   Comportamentul în browser rămâne verificat de mână până există o comandă de screenshot (Q-003).
 - **Example:** `dashboard/src/flags.js`, `dashboard/src/api.js`, `dashboard/src/app.js`, `dashboard/test/`
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-009 · Un fișier nou servit de server intră în trei locuri: ruta, testul static și `server/Dockerfile`
 - **Status:** approved
@@ -114,7 +114,7 @@
   intră automat (folderul e copiat întreg).
 - **Example:** `server/Dockerfile` (`dashboard/experiment.html`, PR-ul DS-web2-experiment)
 - **Evidence:** user, plan „Start page at /” (DS-web2-home), 2026-11-27: promovat din candidate.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-010 · O listă paginată din API-ul de administrare: cursor pe `id`, `LIMIT n + 1`, `nextBefore`
 - **Status:** candidate
@@ -126,6 +126,7 @@
   rânduri noi între pagini. În pagină, „Mai vechi” adaugă rândurile; o schimbare de mediu sau de filtru
   pornește lista de la capăt, iar un răspuns întârziat la lista veche se ignoră (un contor `view`).
 - **Example:** `server/src/audit.js`, `server/test/admin-audit.test.js`, `dashboard/src/audit.js`
+- **Confirmed:** 2026-12-03
 
 ## PATTERN-011 · Un script care scrie date multe rulează doar pe loopback și refuză orice alt host
 - **Status:** candidate

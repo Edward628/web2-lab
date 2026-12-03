@@ -1,8 +1,8 @@
 -- The server schema; applied at every start by migrate() (src/db.js), so it must
--- stay safe to run again. Projects have dev/prod environments (D-007); each
--- environment has SDK keys and a configuration version (D-010); a flag's settings
--- per environment are stored in the C-001 shape (rules, variants as JSONB). Events
--- (C-003) fill exposures, conversions and last_evaluated_at.
+-- stay safe to run again (IF NOT EXISTS, or a DO block that checks first). Projects
+-- have dev/prod environments (D-007); each environment has SDK keys and a configuration
+-- version (D-010); a flag's settings per environment are stored in the C-001 shape (rules,
+-- variants as JSONB). Events (C-003) fill exposures, conversions and last_evaluated_at.
 CREATE TABLE IF NOT EXISTS projects (
   id         serial PRIMARY KEY,
   name       text NOT NULL,
@@ -101,8 +101,21 @@ CREATE TABLE IF NOT EXISTS audit_log (
   at             timestamptz NOT NULL DEFAULT now(),
   environment_id integer NOT NULL REFERENCES environments (id),
   flag_id        integer NOT NULL REFERENCES flags (id),
-  action         text NOT NULL CHECK (action IN ('enable', 'disable', 'rollout')),
+  action         text NOT NULL CHECK (action IN ('enable', 'disable', 'rollout', 'rules')),
   before         jsonb NOT NULL,
   after          jsonb NOT NULL,
   config_version integer NOT NULL
 );
+
+-- The `rules` action (C-007, DS-web2-flag-detail): a table made before it has the older
+-- CHECK, so it is swapped once; later starts see `rules` in it and skip the ALTER (and its lock).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                  WHERE conrelid = 'audit_log'::regclass AND conname = 'audit_log_action_check'
+                    AND pg_get_constraintdef(oid) LIKE '%''rules''%') THEN
+    ALTER TABLE audit_log DROP CONSTRAINT IF EXISTS audit_log_action_check;
+    ALTER TABLE audit_log ADD CONSTRAINT audit_log_action_check
+      CHECK (action IN ('enable', 'disable', 'rollout', 'rules'));
+  END IF;
+END $$;
